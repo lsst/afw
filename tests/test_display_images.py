@@ -20,6 +20,8 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 """Tests for displaying lsst.images objects via lsst.afw.display."""
+import subprocess
+import sys
 import unittest
 
 import numpy as np
@@ -188,6 +190,23 @@ class NormalizeLsstImagesTestCase(lsst.utils.tests.TestCase):
         data, wcs = normalize_lsst_images(masked_image, None)
         self.assertIsInstance(data, afwImage.MaskedImageF)
         self.assertIsNone(wcs)
+
+    def test_image_in_process_without_lsst_images(self):
+        """An image is converted in a process that has not imported
+        lsst.images, which is how the butler can return one.
+        """
+        code = (
+            "import sys\n"
+            "import numpy as np\n"
+            "import tadpl\n"
+            "import lsst.afw.image\n"
+            "from lsst.afw.display._images_compat import normalize_lsst_images\n"
+            "assert 'lsst.images' not in sys.modules\n"
+            "image = tadpl.Image(np.zeros((3, 4), dtype=np.float32))\n"
+            "data, wcs = normalize_lsst_images(image, None)\n"
+            "assert isinstance(data, lsst.afw.image.ImageF), type(data)\n"
+        )
+        subprocess.run([sys.executable, "-c", code], check=True)
 
     def test_unsupported_generalized_image(self):
         """Unsupported subclasses pass through for Display to reject."""
