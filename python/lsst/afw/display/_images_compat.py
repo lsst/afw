@@ -33,11 +33,11 @@ def normalize_lsst_images(data, wcs=None):
     Parameters
     ----------
     data : `~typing.Any`
-        Data to display.  If this is an `lsst.images.MaskedImage` (including
+        Data to display.  If this is a `tadpl.MaskedImage` (including
         subclasses such as `~lsst.images.VisitImage` and
-        `~lsst.images.cells.CellCoadd`), `lsst.images.Image`, or
-        `lsst.images.Mask`, it is converted to the corresponding
-        `lsst.afw.image` type; anything else is returned unchanged.
+        `~lsst.images.cells.CellCoadd`), `tadpl.Image`, or `tadpl.Mask`, it
+        is converted to the corresponding `lsst.afw.image` type; anything
+        else is returned unchanged.
     wcs : `lsst.afw.geom.SkyWcs` or `None`, optional
         WCS supplied by the caller.
 
@@ -57,18 +57,19 @@ def normalize_lsst_images(data, wcs=None):
 
     Notes
     -----
-    ``lsst.images`` is deliberately never imported here: it optionally
-    depends on afw, so the dependency cannot go the other way.  If the
-    module has never been imported, the caller cannot be holding one of
-    its objects, so looking it up in `sys.modules` is sufficient.
+    Neither ``tadpl`` nor ``lsst.images`` is imported with this module:
+    they optionally depend on afw, so the dependency cannot go the other
+    way.  The image types are defined in ``tadpl``.  If that module has
+    never been imported, the caller cannot be holding one of its objects,
+    so looking it up in `sys.modules` is sufficient.
 
     Only the image and mask planes are ever forwarded to display backends,
     so PSFs, variance, and other components are never serialized for
     display.  Mask schemas with more than 31 named planes cannot be
     represented as an `lsst.afw.image.Mask` and fail conversion.
     """
-    images = sys.modules.get("lsst.images")
-    if images is None or not isinstance(data, (images.MaskedImage, images.Image, images.Mask)):
+    tadpl = sys.modules.get("tadpl")
+    if tadpl is None or not isinstance(data, (tadpl.MaskedImage, tadpl.Image, tadpl.Mask)):
         return data, wcs
 
     if data.sky_projection is not None:
@@ -78,7 +79,7 @@ def normalize_lsst_images(data, wcs=None):
             )
         wcs = data.sky_projection.to_legacy()
 
-    if isinstance(data, images.MaskedImage):
+    if isinstance(data, tadpl.MaskedImage):
         data = lsst.afw.image.MaskedImage(
             data.image.to_legacy(),
             mask=data.mask.to_legacy(),
