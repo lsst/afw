@@ -114,4 +114,4 @@ private:
 }  // namespace afw
 }  // namespace lsst
 
-#endif  // !LSST_AFW_DETECTION_Psf_h_INCLUDED
+#endif  // LSST_AFW_DETECTION_GaussianPsf_h_INCLUDED
