@@ -75,6 +75,9 @@ class PythonStorableTestSuite(lsst.utils.tests.TestCase):
         self.aList = [42]
         self.testbed = DemoStorable(self.aList)
 
+    def tearDown(self):
+        cppLib.releaseStaticStorable()
+
     def testCopy(self):
         shallow = copy.copy(self.testbed)
         self.assertIsNot(shallow, self.testbed)
