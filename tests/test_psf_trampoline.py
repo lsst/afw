@@ -25,6 +25,7 @@ import pickle
 
 import numpy as np
 
+import lsst.pex.exceptions
 import lsst.utils.tests
 from lsst.afw.typehandling import StorableHelperFactory
 from lsst.afw.detection import Psf, GaussianPsf
@@ -170,6 +171,25 @@ class PsfTrampolineTestSuite(lsst.utils.tests.TestCase):
                 pgp.computeKernelBBox(pgp.getAveragePosition())
             )
 
+        filled = FillingPsf().computeImage(Point2D(0.0, 0.0))
+        self.assertEqual(filled.getBBox(), Box2I(Point2I(-3, -3), Extent2I(7, 7)))
+        # Check that this is a working _doComputeImage implementation; if we
+        # fell through to the default base-class provided implementation this
+        # would fail:
+        self.assertEqual(np.count_nonzero(filled.array), 1)
+        self.assertEqual(filled.array[3, 3], 1.0)
+
+    def testStampBoxRulesEnforced(self):
+        """Test that a Psf implemention that doesn't obey the bbox rules
+        raises when it's used.
+        """
+        with self.assertRaises(lsst.pex.exceptions.LogicError):
+            BadBoxPsf(dimensions=Extent2I(8, 7)).computeImageBBox(Point2D(0.0, 0.0))
+        with self.assertRaises(lsst.pex.exceptions.LogicError):
+            BadBoxPsf(dimensions=Extent2I(8, 7)).computeImage(Point2D(0.0, 0.0))
+        with self.assertRaises(lsst.pex.exceptions.LogicError):
+            BadBoxPsf(offset=Extent2I(1, 2)).computeImage(Point2D(0.0, 0.0))
+
     def testShape(self):
         for pgp, gp in zip(self.pgps, self.gps):
             self.assertAlmostEqual(
@@ -235,6 +255,9 @@ class TestPsf(Psf):
     def __init__(self, isFixed):
         Psf.__init__(self, isFixed=isFixed)
 
+    def _doComputeBBox(self, position=None, color=None):
+        return Box2I(Point2I(-3, -3), Extent2I(7, 7))
+
     def _doComputeKernelImage(self, position=None, color=None):
         bbox = Box2I(Point2I(-3, -3), Extent2I(7, 7))
         img = Image(bbox, dtype=np.float64)
@@ -246,6 +269,76 @@ class TestPsf(Psf):
             img.array[:] = np.exp(-0.5*rsqr/4)
         img.array /= np.sum(img.array)
         return img
+
+
+class FillingPsf(Psf):
+    """A PSF with valid bounding box behavior whose computeImage results
+    should look nothing like its computeKernelImage results.
+    """
+    __test__ = False  # Stop Pytest from trying to parse as a TestCase
+
+    def __init__(self):
+        Psf.__init__(self, isFixed=True)
+
+    def _doComputeBBox(self, position=None, color=None):
+        return Box2I(Point2I(-3, -3), Extent2I(7, 7))
+
+    def _doComputeKernelImage(self, position=None, color=None):
+        img = Image(Box2I(Point2I(-3, -3), Extent2I(7, 7)), dtype=np.float64)
+        img.array[:] = 1.0 / 49
+        return img
+
+    def _doComputeShape(self, position=None, color=None):
+        return Quadrupole(1.0, 1.0, 0.0)
+
+    def _doComputeApertureFlux(self, radius, position=None, color=None):
+        return 1.0
+
+    def _doComputeImage(self, position, color):
+        image = Image(self.computeImageBBox(position, color), dtype=np.float64)
+        image.array[:, :] = 0.0
+        image.array[3, 3] = 1.0
+        return image
+
+
+class BadBoxPsf(Psf):
+    """A test PSF that can make images with bad bounding boxes.
+
+    Parameters
+    ----------
+    dimensions
+        Dimensions of the images.  Even is illegal.
+    offset
+        An offset to apply to the computeImage bounding box, to make it
+        inconsistent with the (base class) implementation of computeImageBBox.
+    """
+    __test__ = False  # Stop Pytest from trying to parse as a TestCase
+
+    def __init__(self, dimensions=Extent2I(7, 7), offset=Extent2I(0, 0)):
+        Psf.__init__(self, isFixed=True)
+        self._dimensions = dimensions
+        self._offset = offset
+
+    def _doComputeBBox(self, position=None, color=None):
+        origin = Point2I(-(self._dimensions.getX() // 2), -(self._dimensions.getY() // 2))
+        return Box2I(origin, self._dimensions)
+
+    def _doComputeKernelImage(self, position=None, color=None):
+        img = Image(self._doComputeBBox(), dtype=np.float64)
+        img.array[:] = 1.0 / img.array.size
+        return img
+
+    def _doComputeShape(self, position=None, color=None):
+        return Quadrupole(1.0, 1.0, 0.0)
+
+    def _doComputeApertureFlux(self, radius, position=None, color=None):
+        return 1.0
+
+    def _doComputeImage(self, position, color):
+        image = Image(self.computeImageBBox(position, color), dtype=np.float64)
+        image.array[:] = 1.0 / image.array.size
+        image.setXY0(image.getBBox().getMin() + self._offset)
+        return image
 
 
 class FixedPsfTestSuite(lsst.utils.tests.TestCase):

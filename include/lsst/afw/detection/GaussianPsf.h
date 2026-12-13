@@ -87,14 +87,6 @@ protected:
     void write(OutputArchiveHandle& handle) const override;
 
 private:
-#if 0  // We could reimplement this more efficiently than what's in the base class,
-      // but it's tricky to get the position right in all corner cases, and it's
-      // not actually performance-critical, so we should just wait for #3116.
-    virtual std::shared_ptr<Image> doComputeImage(
-        lsst::geom::Point2D const & position, image::Color const& color
-    ) const;
-#endif
-
     std::shared_ptr<Image> doComputeKernelImage(lsst::geom::Point2D const& position,
                                                 image::Color const& color) const override;
 

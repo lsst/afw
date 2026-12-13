@@ -118,6 +118,33 @@ class GaussianPsfTestCase(lsst.utils.tests.TestCase):
         self.assertEqual(self.psf.computeImage(self.psf.getAveragePosition()).getBBox(),
                          self.psf.computeImageBBox(self.psf.getAveragePosition()))
 
+        # A null position means "use the average", as in every other accessor.
+        self.assertEqual(
+            self.psf.computeImageBBox(lsst.geom.Point2D(float("nan"), float("nan"))),
+            self.psf.computeImageBBox(self.psf.getAveragePosition()))
+
+        # Test that computeImage bboxes match makeCenteredBox and actually
+        # center the flux at the requested position.
+        for position in (lsst.geom.Point2D(100.0, 200.0),
+                         lsst.geom.Point2D(100.5, 200.5),
+                         lsst.geom.Point2D(-100.5, -200.5),
+                         lsst.geom.Point2D(1000.5, 2000.5)):
+            with self.subTest(position=position):
+                expected = lsst.geom.Box2I.makeCenteredBox(
+                    position, lsst.geom.Extent2I(self.kernelSize, self.kernelSize)
+                )
+                image = self.psf.computeImage(position)
+                self.assertEqual(image.getBBox(), expected)
+                self.assertEqual(self.psf.computeImageBBox(position), expected)
+                array = image.getArray()
+                xx = np.arange(expected.getMinX(), expected.getMaxX() + 1)
+                yy = np.arange(expected.getMinY(), expected.getMaxY() + 1)
+                total = array.sum()
+                self.assertFloatsAlmostEqual(
+                    array.sum(axis=0) @ xx / total, position.getX(), atol=1e-6)
+                self.assertFloatsAlmostEqual(
+                    array.sum(axis=1) @ yy / total, position.getY(), atol=1e-6)
+
     def testResized(self):
         for pad in [0, -10, 10]:
             newLen = self.kernelSize - pad
