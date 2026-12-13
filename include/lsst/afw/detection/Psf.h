@@ -304,12 +304,9 @@ public:
      * The point with integer coordinates `(0,0)` in the source image (with xy0 taken into account)
      * corresponds to the point `position` in the destination image.  If `position` is not
      * integer-valued then we will need to fractionally shift the image using interpolation.
-     *
-     * Note: if fractional recentering is performed, then a new image will be allocated and returned.
-     * If not, then the original image will be returned (after setting XY0).
+     * If `position` is integer-valued, a shallow copy with a different XY0 is returned.
      */
-    static std::shared_ptr<Image> recenterKernelImage(std::shared_ptr<Image> im,
-                                                      lsst::geom::Point2D const& position,
+    static std::shared_ptr<Image> recenterKernelImage(Image const& im, lsst::geom::Point2D const& position,
                                                       std::string const& warpAlgorithm = "lanczos5",
                                                       unsigned int warpBuffer = 5);
 
