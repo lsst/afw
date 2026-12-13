@@ -45,7 +45,9 @@ public:
      *  Constructor for a GaussianPsf
      *
      *  @param[in] width   Number of columns in realizations of the PSF at a point.
+     *                     Must be positive and odd.
      *  @param[in] height  Number of rows in realizations of the PSF at a point.
+     *                     Must be positive and odd.
      *  @param[in] sigma   Radius of the Gaussian.
      */
     GaussianPsf(int width, int height, double sigma);
@@ -54,6 +56,7 @@ public:
      *  Constructor for a GaussianPsf
      *
      *  @param[in] dimensions     Number of columns, rows in realizations of the PSF at a point.
+     *                            Must be positive and odd.
      *  @param[in] sigma   Radius of the Gaussian.
      */
     GaussianPsf(lsst::geom::Extent2I const& dimensions, double sigma);

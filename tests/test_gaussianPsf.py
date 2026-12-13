@@ -160,6 +160,24 @@ class GaussianPsfTestCase(lsst.utils.tests.TestCase):
             # tolerance same as in self.testKernelImage
             self.assertFloatsAlmostEqual(image.getArray().sum(), 1.0, atol=1E-14)
 
+        for dimensions in ((26, 25), (25, 26), (26, 26),
+                           (0, 5), (5, 0), (-3, 5), (5, -3), (-3, -3)):
+            with self.subTest(dimensions=dimensions):
+                with self.assertRaises(lsst.pex.exceptions.InvalidParameterError):
+                    lsst.afw.detection.GaussianPsf(*dimensions, 1.5)
+
+        with self.assertRaisesRegex(lsst.pex.exceptions.InvalidParameterError, r"got -3 x 5"):
+            lsst.afw.detection.GaussianPsf(-3, 5, 1.5)
+
+        with self.assertRaises(lsst.pex.exceptions.InvalidParameterError):
+            self.psf.resized(26, 25)
+
+        with self.assertRaises(lsst.pex.exceptions.InvalidParameterError):
+            self.psf.resized(25, 26)
+
+        with self.assertRaises(lsst.pex.exceptions.InvalidParameterError):
+            self.psf.resized(-3, 5)
+
 
 class MemoryTester(lsst.utils.tests.MemoryTestCase):
     pass
