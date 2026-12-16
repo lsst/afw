@@ -2,7 +2,9 @@
 #include <limits>
 #include <cmath>
 #include <memory>
+#include <boost/format.hpp>
 
+#include "lsst/pex/exceptions.h"
 #include "lsst/cpputils/Cache.h"
 #include "lsst/afw/detection/Psf.h"
 #include "lsst/afw/math/offsetImage.h"
@@ -82,20 +84,22 @@ Psf::Psf(Psf &&other)
           _imageCache(std::move(other._imageCache)),
           _kernelImageCache(std::move(other._kernelImageCache)) {}
 
-std::shared_ptr<image::Image<double>> Psf::recenterKernelImage(std::shared_ptr<Image> im,
-                                                               lsst::geom::Point2D const &position,
-                                                               std::string const &warpAlgorithm,
+std::shared_ptr<image::Image<double>> Psf::recenterKernelImage(Image const& im,
+                                                               lsst::geom::Point2D const& position,
+                                                               std::string const& warpAlgorithm,
                                                                unsigned int warpBuffer) {
     // "ir" : (integer, residual)
     std::pair<int, double> const irX = image::positionToIndex(position.getX(), true);
     std::pair<int, double> const irY = image::positionToIndex(position.getY(), true);
-
+    std::shared_ptr<Image> result;
     if (irX.second != 0.0 || irY.second != 0.0) {
-        im = math::offsetImage(*im, irX.second, irY.second, warpAlgorithm, warpBuffer);
+        result = math::offsetImage(im, irX.second, irY.second, warpAlgorithm, warpBuffer);
+    } else {
+        // Make a shallow copy to return, so we can mutate xy0 safely.
+        result = std::make_shared<Image>(im, false);
     }
-
-    im->setXY0(irX.first + im->getX0(), irY.first + im->getY0());
-    return im;
+    result->setXY0(irX.first + result->getX0(), irY.first + result->getY0());
+    return result;
 }
 
 std::shared_ptr<Psf::Image> Psf::computeImage(lsst::geom::Point2D position, image::Color color,
@@ -105,6 +109,14 @@ std::shared_ptr<Psf::Image> Psf::computeImage(lsst::geom::Point2D position, imag
     std::shared_ptr<Psf::Image> result = (*_imageCache)(
             detail::PsfCacheKey(position, color),
             [this](detail::PsfCacheKey const &key) { return doComputeImage(key.position, key.color); });
+    auto expectedBox = computeImageBBox(position, color);
+    if (result->getBBox() != expectedBox) {
+        throw LSST_EXCEPT(pex::exceptions::LogicError,
+                          (boost::format("Bad PSF implementation: computeImage(...)->getBBox() does not "
+                                         "match computeImageBBox() at %s: %s != %s.") %
+                           position % result->getBBox() % expectedBox)
+                                  .str());
+    }
     if (owner == COPY) {
         result = std::make_shared<Image>(*result, true);
     }
@@ -138,12 +150,13 @@ lsst::geom::Box2I Psf::computeBBox(lsst::geom::Point2D position, image::Color co
 lsst::geom::Box2I Psf::computeImageBBox(lsst::geom::Point2D position, image::Color color) const {
     if (isPointNull(position)) position = getAveragePosition();
     if (color.isIndeterminate()) color = getAverageColor();
-    auto cached_image = _imageCache->get(detail::PsfCacheKey(position, color));
-    if (cached_image.has_value()) {
-        return cached_image.value()->getBBox();
-    } else {
-        return doComputeImageBBox(position, color);
+    auto const dims = computeBBox(position, color).getDimensions();
+    if (dims.getX() % 2 != 1 || dims.getY() % 2 != 1) {
+        throw LSST_EXCEPT(pex::exceptions::LogicError,
+                          str(boost::format("PSF stamp dimensions must be odd; got %1% x %2%") % dims.getX() %
+                              dims.getY()));
     }
+    return lsst::geom::Box2I::makeCenteredBox(position, dims);
 }
 
 std::shared_ptr<math::Kernel const> Psf::getLocalKernel(lsst::geom::Point2D position,
@@ -176,14 +189,12 @@ geom::ellipses::Quadrupole Psf::computeShape(lsst::geom::Point2D position, image
 
 std::shared_ptr<Psf::Image> Psf::doComputeImage(lsst::geom::Point2D const &position,
                                                 image::Color const &color) const {
-    std::shared_ptr<Psf::Image> im = computeKernelImage(position, color, COPY);
-    return recenterKernelImage(im, position);
-}
-
-lsst::geom::Box2I Psf::doComputeImageBBox(lsst::geom::Point2D const& position,
-                                          image::Color const& color) const {
-    std::shared_ptr<Psf::Image> im = computeImage(position, color, INTERNAL);
-    return im->getBBox();
+    // INTERNAL is safe only because recenterKernelImage copies before setting
+    // xy0: the cached kernel may be the implementation's own stored image
+    // (e.g. StitchedPsf's cells), and implementations do not expect a base-class
+    // accessor to mutate it.
+    std::shared_ptr<Psf::Image> im = computeKernelImage(position, color, INTERNAL);
+    return recenterKernelImage(*im, position);
 }
 
 lsst::geom::Point2D Psf::getAveragePosition() const { return lsst::geom::Point2D(); }

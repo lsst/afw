@@ -45,7 +45,9 @@ public:
      *  Constructor for a GaussianPsf
      *
      *  @param[in] width   Number of columns in realizations of the PSF at a point.
+     *                     Must be positive and odd.
      *  @param[in] height  Number of rows in realizations of the PSF at a point.
+     *                     Must be positive and odd.
      *  @param[in] sigma   Radius of the Gaussian.
      */
     GaussianPsf(int width, int height, double sigma);
@@ -54,6 +56,7 @@ public:
      *  Constructor for a GaussianPsf
      *
      *  @param[in] dimensions     Number of columns, rows in realizations of the PSF at a point.
+     *                            Must be positive and odd.
      *  @param[in] sigma   Radius of the Gaussian.
      */
     GaussianPsf(lsst::geom::Extent2I const& dimensions, double sigma);
@@ -87,14 +90,6 @@ protected:
     void write(OutputArchiveHandle& handle) const override;
 
 private:
-#if 0  // We could reimplement this more efficiently than what's in the base class,
-      // but it's tricky to get the position right in all corner cases, and it's
-      // not actually performance-critical, so we should just wait for #3116.
-    virtual std::shared_ptr<Image> doComputeImage(
-        lsst::geom::Point2D const & position, image::Color const& color
-    ) const;
-#endif
-
     std::shared_ptr<Image> doComputeKernelImage(lsst::geom::Point2D const& position,
                                                 image::Color const& color) const override;
 
@@ -114,4 +109,4 @@ private:
 }  // namespace afw
 }  // namespace lsst
 
-#endif  // !LSST_AFW_DETECTION_Psf_h_INCLUDED
+#endif  // LSST_AFW_DETECTION_GaussianPsf_h_INCLUDED

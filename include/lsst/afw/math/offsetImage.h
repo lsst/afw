@@ -49,7 +49,7 @@ namespace math {
  * @throws lsst::pex::exceptions::InvalidParameterError if the algorithm is invalid
  */
 template <typename ImageT>
-std::shared_ptr<ImageT> offsetImage(ImageT const& image, float dx, float dy,
+std::shared_ptr<ImageT> offsetImage(ImageT const& image, double dx, double dy,
                                     std::string const& algorithmName = "lanczos5", unsigned int buffer = 0);
 /**
  * Rotate an image by an integral number of quarter turns

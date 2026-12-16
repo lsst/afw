@@ -22,6 +22,7 @@
  */
 
 #include <memory>
+#include <boost/format.hpp>
 
 #include "ndarray/eigen.h"
 
@@ -88,8 +89,11 @@ public:
 GaussianPsfFactory registration("GaussianPsf");
 
 void checkDimensions(lsst::geom::Extent2I const& dimensions) {
-    if (dimensions.getX() % 2 == 0 || dimensions.getY() % 2 == 2) {
-        throw LSST_EXCEPT(pex::exceptions::InvalidParameterError, "GaussianPsf dimensions must be odd");
+    if (dimensions.getX() < 1 || dimensions.getY() < 1 || dimensions.getX() % 2 == 0 ||
+        dimensions.getY() % 2 == 0) {
+        throw LSST_EXCEPT(pex::exceptions::InvalidParameterError,
+                          str(boost::format("GaussianPsf dimensions must be positive and odd; got %1% x %2%") %
+                              dimensions.getX() % dimensions.getY()));
     }
 }
 

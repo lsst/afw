@@ -264,9 +264,15 @@ public:
     /**
      *  Return the bounding box of the image returned by computeImage()
      *
+     *  This is guaranteed to return the same box as
+     *  geom::Box2I::makeCenteredBox for the given position and the
+     *  dimensions of the box returned by computeKernelBox.
+     *
      *  @param[in]  position     Position at which to evaluate the PSF.
      *  @param[in]  color        Color of the source for which to evaluate the PSF; defaults to
      *                           getAverageColor().
+     *
+     *  @throws lsst::pex::exceptions::LogicError if the stamp dimensions are even
      */
     lsst::geom::Box2I computeImageBBox(lsst::geom::Point2D position,
                                        image::Color color = image::Color()) const;
@@ -298,12 +304,9 @@ public:
      * The point with integer coordinates `(0,0)` in the source image (with xy0 taken into account)
      * corresponds to the point `position` in the destination image.  If `position` is not
      * integer-valued then we will need to fractionally shift the image using interpolation.
-     *
-     * Note: if fractional recentering is performed, then a new image will be allocated and returned.
-     * If not, then the original image will be returned (after setting XY0).
+     * If `position` is integer-valued, a shallow copy with a different XY0 is returned.
      */
-    static std::shared_ptr<Image> recenterKernelImage(std::shared_ptr<Image> im,
-                                                      lsst::geom::Point2D const& position,
+    static std::shared_ptr<Image> recenterKernelImage(Image const& im, lsst::geom::Point2D const& position,
                                                       std::string const& warpAlgorithm = "lanczos5",
                                                       unsigned int warpBuffer = 5);
 
@@ -329,20 +332,21 @@ protected:
      */
     explicit Psf(bool isFixed = false, std::size_t capacity = 100);
 
-    //@{
     /**
-     * These virtual members are protected (rather than private) so that python-implemented derived
-     * classes may opt to use the default implementations.  C++ derived classes may override these
-     * methods, but should not call them.  Derived classes should call the corresponding compute*
-     * member functions instead so as to let the Psf base class handle caching properly.
+     * Return an image of the PSF that matches the the image of a star at the
+     * same position.
      *
-     * Derived classes are responsible for ensuring that returned images sum to one.
+     * This virtual member is protected (rather than private) so that
+     * python-implemented derived classes may opt to use the default
+     * implementation. C++ derived classes may override this method, but
+     * should not call it. Derived classes should call computeImage instead
+     * so as to let the Psf base class handle caching properly.
+     *
+     * Derived classes are responsible for ensuring that returned images sum to
+     * one and that the bounding box is exactly `computeImageBBox`.
      */
     virtual std::shared_ptr<Image> doComputeImage(lsst::geom::Point2D const& position,
                                                   image::Color const& color) const;
-    virtual lsst::geom::Box2I doComputeImageBBox(lsst::geom::Point2D const& position,
-                                                 image::Color const& color) const;
-    //@}
 
 private:
     //@{

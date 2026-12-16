@@ -275,6 +275,12 @@ void addCppStorable(MutableGenericMap<std::string>& testmap) {
     testmap.insert("cppPointer", std::make_shared<CppStorable>("pointer"));
 }
 
+/*
+ * C++'s reference to a Storable, so that it survives Python garbage collection
+ * during a test.
+ */
+std::shared_ptr<Storable> heldStorable = nullptr;
+
 /**
  * Store and retrieve a Storable in C++.
  *
@@ -287,12 +293,20 @@ void addCppStorable(MutableGenericMap<std::string>& testmap) {
  * @returns The currently held pointer.
  */
 std::shared_ptr<Storable> keepStaticStorable(std::shared_ptr<Storable> storable = nullptr) {
-    static std::shared_ptr<Storable> longLived = nullptr;
     if (storable) {
-        longLived = storable;
+        heldStorable = storable;
     }
-    return longLived;
+    return heldStorable;
 }
+
+/**
+ * Drop the Storable keepStaticStorable is holding.
+ *
+ * Releasing a held Python subclass instance reacquires the GIL, which doesn't
+ * work if Python itself is shutting down, so this needs to happen before
+ * process exit.
+ */
+void releaseStaticStorable() { heldStorable.reset(); }
 
 /**
  * Copy a Storable in C++.
@@ -338,6 +352,7 @@ PYBIND11_MODULE(testGenericMapLib, mod) {
     mod.def("makeCppUpdates", &makeCppUpdates, "testmap"_a);
     mod.def("addCppStorable", &addCppStorable, "testmap"_a);
     mod.def("keepStaticStorable", &keepStaticStorable, "storable"_a = nullptr, py::keep_alive<0, 1>());
+    mod.def("releaseStaticStorable", &releaseStaticStorable);
     mod.def("duplicate", &duplicate, "input"_a);
 
     py::classh<CppStorable, Storable, StorableHelper<CppStorable>> cls(

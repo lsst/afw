@@ -38,7 +38,7 @@ namespace afw {
 namespace math {
 
 template <typename ImageT>
-std::shared_ptr<ImageT> offsetImage(ImageT const& inImage, float dx, float dy,
+std::shared_ptr<ImageT> offsetImage(ImageT const& inImage, double dx, double dy,
                                     std::string const& algorithmName, unsigned int buffer
 
 ) {
@@ -126,11 +126,11 @@ std::shared_ptr<ImageT> offsetImage(ImageT const& inImage, float dx, float dy,
 // Explicit instantiations
 //
 /// @cond
-#define INSTANTIATE(TYPE)                                                                                   \
-    template std::shared_ptr<afwImage::Image<TYPE>> offsetImage(afwImage::Image<TYPE> const&, float, float, \
-                                                                std::string const&, unsigned int);          \
-    template std::shared_ptr<afwImage::MaskedImage<TYPE>> offsetImage(                                      \
-            afwImage::MaskedImage<TYPE> const&, float, float, std::string const&, unsigned int);
+#define INSTANTIATE(TYPE)                                                                                       \
+    template std::shared_ptr<afwImage::Image<TYPE>> offsetImage(afwImage::Image<TYPE> const&, double, double,  \
+                                                                 std::string const&, unsigned int);             \
+    template std::shared_ptr<afwImage::MaskedImage<TYPE>> offsetImage(                                          \
+            afwImage::MaskedImage<TYPE> const&, double, double, std::string const&, unsigned int);
 
 INSTANTIATE(double)
 INSTANTIATE(float)
