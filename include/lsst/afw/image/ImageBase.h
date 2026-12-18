@@ -364,8 +364,8 @@ public:
     //
     /** Return an STL compliant iterator to the start of the %image
      *
-     * Note that this isn't especially efficient; see @link imageIterators Image Iterators @endlink for
-     * a discussion
+     * Note that this isn't especially efficient; see
+     * @sphinxref{lsst.afw.image-pixel-iterators,Image Iterators} for a discussion
      */
     iterator begin() const;
     /// Return an STL compliant iterator to the end of the %image

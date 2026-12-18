@@ -34,7 +34,7 @@ class BaseRecord;
  *  Schemas do not support removing fields, though they do allow renaming.
  *
  *  Field names in Schemas are expected to be underscore-separated names (e.g. 'a_b_c',
- *  but see @ref afwTableFieldNames for the full conventions, including when to use
+ *  but see @sphinxref{lsst.afw.table-field-names} for the full conventions, including when to use
  *  underscores vs. CamelCase).  The SubSchema
  *  class and Schema::operator[] provide a heirarchical interface to these names, but are
  *  implemented entirely as string splitting/joining operations that ultimately forward to

@@ -1,5 +1,7 @@
 .. :py:currentmodule:: lsst.afw.image
 
+.. _lsst.afw.image-exposure-fits-metadata:
+
 ##########################################
 FITS metadata for lsst.afw.image Exposures
 ##########################################

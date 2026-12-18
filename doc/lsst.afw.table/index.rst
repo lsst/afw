@@ -13,7 +13,16 @@ Pipelines.
 This module is a part of the larger ``lsst.afw`` package that provides the
 foundation of the pipelines.
 
-.. Paragraph that describes what this Python module does and links to related modules and frameworks.
+.. _lsst.afw.table-using:
+
+Using lsst.afw.table
+====================
+
+.. toctree::
+   :maxdepth: 1
+
+   tables
+   persistence
 
 .. _lsst.afw.table-contributing:
 

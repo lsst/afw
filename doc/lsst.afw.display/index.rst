@@ -6,7 +6,17 @@
 lsst.afw.display
 ################
 
-.. Paragraph that describes what this Python module does and links to related modules and frameworks.
+The ``lsst.afw.display`` module displays images, and draws on them, with backends such as ds9, Firefly, and matplotlib.
+
+.. _lsst.afw.display-using-toc:
+
+Using lsst.afw.display
+======================
+
+.. toctree::
+   :maxdepth: 1
+
+   using-display
 
 .. _lsst.afw.display-contributing:
 

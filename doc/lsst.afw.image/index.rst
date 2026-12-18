@@ -6,7 +6,7 @@
 lsst.afw.image
 ##############
 
-.. Paragraph that describes what this Python module does and links to related modules and frameworks.
+The ``lsst.afw.image`` module provides the image classes of the LSST Science Pipelines, such as :cpp:class:`~lsst::afw::image::Image`, :cpp:class:`~lsst::afw::image::Mask`, :cpp:class:`~lsst::afw::image::MaskedImage`, and :cpp:class:`~lsst::afw::image::Exposure`.
 
 .. _lsst.afw.image-using:
 
@@ -16,8 +16,23 @@ Using lsst.afw.image
 .. toctree::
    :maxdepth: 1
 
+   image-classes
    indexing-conventions
+   mask-planes
    exposure-fits-metadata
+
+.. _lsst.afw.image-using-cpp:
+
+Using images in C++
+-------------------
+
+.. toctree::
+   :maxdepth: 1
+
+   pixel-iterators
+   pixel-locators
+   image-algorithms
+   pixel-access-reference
 
 .. _lsst.afw.image-contributing:
 

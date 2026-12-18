@@ -1,3 +1,4 @@
+.. _lsst.afw.image-indexing-conventions:
 
 ###############################################
 Image Indexing, Array Views, and Bounding Boxes
