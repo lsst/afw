@@ -33,6 +33,7 @@ Python API reference
 
 .. automodapi:: lsst.afw.detection
    :no-main-docstr:
+   :allowed-package-names: lsst.afw.detection, lsst.pex.exceptions
 
 .. automodapi:: lsst.afw.detection.utils
    :no-main-docstr:

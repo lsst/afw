@@ -44,8 +44,6 @@ namespace math {
  * f(x) = 1 if x == xo, 0 otherwise.
  *
  * For use as a kernel function be sure to handle the offset for row and column center.
- *
- * @ingroup afw
  */
 template <typename ReturnT>
 class IntegerDeltaFunction1 : public Function1<ReturnT> {
@@ -90,8 +88,6 @@ protected:
  * f(x) = 1 if x == xo and y == yo, 0 otherwise.
  *
  * For use as a kernel function be sure to handle the offset for row and column center.
- *
- * @ingroup afw
  */
 template <typename ReturnT>
 class IntegerDeltaFunction2 : public Function2<ReturnT> {
@@ -138,8 +134,6 @@ protected:
  * where:
  * * A = 1 / (sqrt(2 pi) xSigma)
  * coefficient c0 = sigma
- *
- * @ingroup afw
  */
 template <typename ReturnT>
 class GaussianFunction1 : public Function1<ReturnT> {
@@ -192,8 +186,6 @@ protected:
  * coefficients c0 = sigma1, c1 = sigma2, c2 = angle
  *
  * @note if sigma1 > sigma2 then angle is the angle of the major axis
- *
- * @ingroup afw
  */
 template <typename ReturnT>
 class GaussianFunction2 : public Function2<ReturnT> {
@@ -296,8 +288,6 @@ protected:
  * * A = 1 / (2 pi (sigma1^2 + ampl2 sigma2^2))
  * * r^2 = x^2 + y^2
  * coefficients c[0] = sigma1, c[1] = sigma2, c[2] = ampl2
- *
- * @ingroup afw
  */
 template <typename ReturnT>
 class DoubleGaussianFunction2 : public Function2<ReturnT> {
@@ -362,8 +352,6 @@ protected:
  * 1-dimensional polynomial function.
  *
  * f(x) = c0 + c1 x + c2 x^2 + ... cn-1 x^(n-1)
- *
- * @ingroup afw
  */
 template <typename ReturnT>
 class PolynomialFunction1 : public Function1<ReturnT> {
@@ -440,8 +428,6 @@ protected:
  *
  * Intermediate products for the most recent y are cached,
  * so when computing for a set of x, y it is more efficient to change x before you change y.
- *
- * @ingroup afw
  */
 template <typename ReturnT>
 class PolynomialFunction2 : public BasePolynomialFunction2<ReturnT> {
@@ -573,8 +559,6 @@ protected:
  * * x' is x offset and scaled to range [-1, 1] as x ranges over [minX, maxX]
  *
  * The function argument must be in the range [minX, maxX].
- *
- * @ingroup afw
  */
 template <typename ReturnT>
 class Chebyshev1Function1 : public Function1<ReturnT> {
@@ -710,8 +694,6 @@ protected:
  * * y' is y offset and scaled to range [-1, 1] as y ranges over [minY, maxY]
  *
  * Return value is incorrect if function arguments are not in the range [minX, maxX], [minY, maxY].
- *
- * @ingroup afw
  */
 template <typename ReturnT>
 class Chebyshev1Function2 : public BasePolynomialFunction2<ReturnT> {
@@ -918,8 +900,6 @@ protected:
  *
  * Warning: the Lanczos function is sometimes forced to 0 if |x'| > n
  * but this implementation does not perform that truncation so as to improve Lanczos kernels.
- *
- * @ingroup afw
  */
 template <typename ReturnT>
 class LanczosFunction1 : public Function1<ReturnT> {
@@ -983,8 +963,6 @@ protected:
  *
  * @warning the Lanczos function is sometimes forced to 0 if |x'| > n or |y'| > n
  * but this implementation does not perform that truncation so as to improve Lanczos kernels.
- *
- * @ingroup afw
  */
 template <typename ReturnT>
 class LanczosFunction2 : public Function2<ReturnT> {

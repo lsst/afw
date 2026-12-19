@@ -647,7 +647,7 @@ void Mask<MaskPixelT>::printMaskPlanes() const {
  * Static members of Mask
  */
 template <typename MaskPixelT>
-std::string const Mask<MaskPixelT>::maskPlanePrefix("MP_");
+std::string const Mask<MaskPixelT>::maskPlanePrefix = "MP_";
 
 template <typename MaskPixelT>
 std::shared_ptr<detail::MaskDict> Mask<MaskPixelT>::_maskPlaneDict() {

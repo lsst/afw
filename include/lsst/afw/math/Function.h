@@ -76,8 +76,6 @@ bool constexpr IS_NOTHROW_INIT = noexcept(static_cast<T>(1.0));
  * objects with a standard interface for setting and getting function parameters.
  *
  * The reason isLinearCombination exists is to support refactoring LinearCombinationKernels.
- *
- * @ingroup afw
  */
 template <typename ReturnT>
 class Function : public afw::table::io::PersistableFacade<Function<ReturnT>>,
@@ -195,8 +193,6 @@ protected:
  * A Function taking one argument.
  *
  * Subclass and override operator() to do useful work.
- *
- * @ingroup afw
  */
 template <typename ReturnT>
 class Function1 : public afw::table::io::PersistableFacade<Function1<ReturnT>>, public Function<ReturnT> {
@@ -252,8 +248,6 @@ protected:
  * A Function taking two arguments.
  *
  * Subclass and override operator() to do useful work.
- *
- * @ingroup afw
  */
 template <typename ReturnT>
 class Function2 : public afw::table::io::PersistableFacade<Function2<ReturnT>>, public Function<ReturnT> {

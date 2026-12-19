@@ -99,8 +99,6 @@ void basicConvolve(OutImageT& convolvedImage, InImageT const& inImage,
  * @throws lsst::pex::exceptions::InvalidParameterError if inImage smaller than kernel in width or height
  * @throws lsst::pex::exceptions::InvalidParameterError if kernel width or height < 1
  * @throws std::bad_alloc when allocation of CPU memory fails
- *
- * @ingroup afw
  */
 template <typename OutImageT, typename InImageT>
 void basicConvolve(OutImageT& convolvedImage, InImageT const& inImage,

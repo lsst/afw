@@ -172,7 +172,6 @@ private:
 };
 
 /**
- * @ingroup afw
  *
  * A class to evaluate %image statistics
  *

@@ -44,8 +44,6 @@ namespace math {
 
 /**
  * Parameters to control convolution
- *
- * @ingroup afw
  */
 class ConvolutionControl {
 public:
@@ -250,8 +248,6 @@ typename MaskedImageT::SinglePixel edgePixel(
  *                      not its center)
  * @param kWidth number of columns in kernel
  * @param kHeight number of rows in kernel
- *
- * @ingroup afw
  */
 template <typename OutImageT, typename InImageT>
 inline typename OutImageT::SinglePixel convolveAtAPoint(
@@ -286,8 +282,6 @@ inline typename OutImageT::SinglePixel convolveAtAPoint(
  *                       kernel (the origin of the kernel, not its center)
  * @param kernelXList kernel column vector
  * @param kernelYList kernel row vector
- *
- * @ingroup afw
  */
 template <typename OutImageT, typename InImageT>
 inline typename OutImageT::SinglePixel convolveAtAPoint(typename InImageT::const_xy_locator inImageLocator,

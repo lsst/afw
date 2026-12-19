@@ -104,8 +104,6 @@ namespace math {
  * by specifying the functions as template parameters. This has the potential to regain some efficiency
  * in evaluating the functions. However, it would be difficult or impossible to pre-instantiate
  * the desired template classes, a requirement of the LSST coding standards.
- *
- * @ingroup afw
  */
 class Kernel : public afw::table::io::PersistableFacade<Kernel>, public afw::table::io::Persistable {
 public:
@@ -465,8 +463,6 @@ using KernelList = std::vector<std::shared_ptr<Kernel>>;
  * A kernel created from an Image
  *
  * It has no adjustable parameters and so cannot be spatially varying.
- *
- * @ingroup afw
  */
 class FixedKernel : public afw::table::io::PersistableFacade<FixedKernel>, public Kernel {
 public:
@@ -529,8 +525,6 @@ private:
  *
  * Note: each pixel is set to the value of the kernel function at the center of the pixel
  * (rather than averaging the function over the area of the pixel).
- *
- * @ingroup afw
  */
 class AnalyticKernel : public afw::table::io::PersistableFacade<AnalyticKernel>, public Kernel {
 public:
@@ -637,8 +631,6 @@ protected:
  * A kernel that has only one non-zero pixel (of value 1)
  *
  * It has no adjustable parameters and so cannot be spatially varying.
- *
- * @ingroup afw
  */
 class DeltaFunctionKernel : public afw::table::io::PersistableFacade<DeltaFunctionKernel>, public Kernel {
 public:
@@ -697,8 +689,6 @@ private:
  *
  * Warnings:
  * - This class does not normalize the individual basis kernels; they are used "as is".
- *
- * @ingroup afw
  */
 class LinearCombinationKernel : public afw::table::io::PersistableFacade<LinearCombinationKernel>,
                                 public Kernel {
@@ -854,8 +844,6 @@ private:
  *
  * Note: each pixel is set to the value of the kernel function at the center of the pixel
  * (rather than averaging the function over the area of the pixel).
- *
- * @ingroup afw
  */
 class SeparableKernel : public afw::table::io::PersistableFacade<SeparableKernel>, public Kernel {
 public:

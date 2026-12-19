@@ -269,8 +269,6 @@ std::shared_ptr<SeparableKernel> makeWarpingKernel(std::string name);
  * Parameters to control convolution
  *
  * @note padValue is not member of this class to avoid making this a templated class.
- *
- * @ingroup afw
  */
 class WarpingControl final : public table::io::PersistableFacade<WarpingControl>,
                              public table::io::Persistable {

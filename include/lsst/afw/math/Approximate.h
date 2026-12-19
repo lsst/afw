@@ -42,8 +42,6 @@ class Approximate;
  * Control how to make an approximation
  *
  * @note the x- and y-order must be the same, due to a limitation of Chebyshev1Function2
- *
- * @ingroup afw
  */
 class ApproximateControl {
 public:

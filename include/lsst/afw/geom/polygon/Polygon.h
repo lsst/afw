@@ -296,7 +296,7 @@ private:
 template bool Polygon::contains<double, double>(double, double) const;
 template bool Polygon::contains<float, float>(float, float) const;
 template bool Polygon::contains<int, int>(int, int) const;
-/// \endcond DOXYGEN_IGNORE
+/// \endcond
 
 /// Stream polygon
 std::ostream& operator<<(std::ostream& os, Polygon const& poly);
