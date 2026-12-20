@@ -1,3 +1,4 @@
 EXCLUDE += include/lsst/afw/detection/FootprintArray.cc
 EXCLUDE += include/lsst/afw/detection/detail/dgPsf.cc
-EXCLUDE_PATTERNS += */afw/src/*/*.cc
+## The API is documented in the headers, so don't scan the C++ sources.
+EXCLUDE += src
