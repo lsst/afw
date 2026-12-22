@@ -780,6 +780,57 @@ class SimpleTableTestCase(lsst.utils.tests.TestCase):
         with self.assertRaises(IndexError):
             del catalog[50]
 
+    def testRecycledRecord(self):
+        """Test that a record is initialized when it reuses the memory of a
+        deleted record.
+        """
+        schema = lsst.afw.table.Schema()
+        flagKeys = [schema.addField(f"flag{i}", type="Flag") for i in range(3)]
+        intKeys = [schema.addField(f"f{t}", type=t) for t in ("B", "U", "I", "L")]
+        floatKeys = [schema.addField(f"f{t}", type=t) for t in ("F", "D", "Angle")]
+        stringKey = schema.addField("fString", type="String", size=4)
+        arrayKey = schema.addField("fArrayI", type="ArrayI", size=3)
+        table = lsst.afw.table.BaseTable.make(schema)
+        table.preallocate(2)
+
+        record = table.makeRecord()
+        self.assertEqual(table.getBufferSize(), 1)
+        for key in flagKeys:
+            record[key] = True
+        for key in intKeys:
+            record[key] = 5
+        for key in floatKeys:
+            record[key] = 5.0*lsst.geom.degrees if key.getTypeString() == "Angle" else 5.0
+        record[stringKey] = "abc"
+        record[arrayKey] = np.array([1, 2, 3], dtype=np.int32)
+        del record
+        # The table must have taken the memory back for this test to be useful.
+        self.assertEqual(table.getBufferSize(), 2)
+
+        record = table.makeRecord()
+        for key in flagKeys:
+            self.assertFalse(record[key])
+        for key in intKeys:
+            self.assertEqual(record[key], 0)
+        for key in floatKeys:
+            self.assertTrue(np.isnan(float(record[key])))
+        self.assertEqual(record[stringKey], "")
+        self.assertFloatsEqual(record[arrayKey], np.zeros(3, dtype=np.int32))
+
+    def testColumnOutlivesCatalog(self):
+        """Test that deleting a catalog does not change the values of column
+        arrays that still view its memory.
+        """
+        schema = lsst.afw.table.Schema()
+        key = schema.addField("fI", type="I")
+        catalog = lsst.afw.table.BaseCatalog(schema)
+        catalog.table.preallocate(3)
+        for i in range(3):
+            catalog.addNew()[key] = i + 1
+        column = catalog[key]
+        del catalog
+        self.assertFloatsEqual(column, np.array([1, 2, 3], dtype=np.int32))
+
     def testSetFlagColumn(self):
         schema = lsst.afw.table.Schema()
         key = schema.addField("a", type="Flag", doc="doc for 'a'")
