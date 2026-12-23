@@ -1,5 +1,6 @@
 // -*- lsst-c++ -*-
 
+#include <cstring>
 #include <memory>
 
 #include "boost/shared_ptr.hpp"  // only for ndarray
@@ -63,6 +64,9 @@ public:
 
     // Get the next chunk from the block, making a new block and installing it into the table
     // if we're all out of space.
+    //
+    // The chunk is set to zero here because it may be reclaimed memory that holds an old record's values.
+    // It can't be done in reclaim, because ndarray views of a record or column may outlive the records.
     static void *get(std::size_t recordSize, ndarray::Manager::Ptr &manager) {
         Ptr block = boost::static_pointer_cast<Block>(manager);
         if (!block || block->_next == block->_end) {
@@ -71,6 +75,7 @@ public:
         }
         void *r = block->_next;
         block->_next += recordSize;
+        std::memset(r, 0, recordSize);  // BaseRecord's constructor later initializes floats to NaN.
         return r;
     }
 
@@ -95,7 +100,6 @@ private:
               _next(reinterpret_cast<char *>(_mem.get())),
               _end(_next + recordSize * recordCount) {
         assert((recordSize * recordCount) % sizeof(AllocType) == 0);
-        std::fill(_next, _end, 0);  // initialize to zero; we'll later initialize floats to NaN.
     }
 
     std::unique_ptr<AllocType[]> _mem;
