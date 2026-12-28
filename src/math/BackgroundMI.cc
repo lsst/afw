@@ -100,7 +100,7 @@ BackgroundMI::BackgroundMI(ImageT const& img, BackgroundControl const& bgCtrl)
                                                            *bgCtrl.getStatisticsControl())
                                                     .getResult();
             im(iX, iY) = res.first;
-            var(iX, iY) = res.second;
+            var(iX, iY) = res.second * res.second;  // getResult() returns the standard error
         }
     }
 }

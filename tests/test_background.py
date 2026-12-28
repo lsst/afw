@@ -812,6 +812,20 @@ class BackgroundTestCase(lsst.utils.tests.TestCase):
                 self.assertEqual(np.min(backImage.getArray()), 0.0)
                 self.assertEqual(np.max(backImage.getArray()), 0.0)
 
+    def testStatsImageVariance(self):
+        """Test that the variance plane of the stats image holds the variance
+        of the statistic, not its standard error.
+        """
+        nPixel, nSample, sigma = 512, 4, 10.0
+        image = afwImage.ImageF(nPixel, nPixel)
+        image.array[:] = np.random.normal(0.0, sigma, (nPixel, nPixel))
+        bgCtrl = afwMath.BackgroundControl(nSample, nSample)
+        bgCtrl.setStatisticsProperty(afwMath.MEAN)
+        statsImage = afwMath.makeBackground(image, bgCtrl).getStatsImage()
+        cells = image.array.reshape(nSample, nPixel//nSample, nSample, nPixel//nSample)
+        expected = cells.astype(float).var(axis=(1, 3), ddof=1)/(nPixel//nSample)**2
+        self.assertFloatsAlmostEqual(statsImage.variance.array, expected.astype(np.float32), rtol=1e-5)
+
     def testApproximateBBox(self):
         """Test that an approximated background respects the bounding box of
         the original image and of any requested subimage.
