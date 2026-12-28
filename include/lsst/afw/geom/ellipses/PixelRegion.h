@@ -82,8 +82,10 @@ public:
     /**
      * Return the span at the given y coordinate value.
      *
-     * @throws lsst::pex::exceptions::OutOfRangeError Thrown if y is not
-     *      within the y bounds of getBBox().
+     * @throws lsst::pex::exceptions::OutOfRangeError Thrown if the region has
+     *      no pixels at y.  This includes all values outside the y bounds of
+     *      getBBox(), but a sufficiently narrow ellipse may also have rows with
+     *      no pixels within those bounds.
      */
     Span const getSpanAt(int y) const;
 
