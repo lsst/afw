@@ -812,6 +812,63 @@ class BackgroundTestCase(lsst.utils.tests.TestCase):
                 self.assertEqual(np.min(backImage.getArray()), 0.0)
                 self.assertEqual(np.max(backImage.getArray()), 0.0)
 
+    def testStatsImageVariance(self):
+        """Test that the variance plane of the stats image holds the variance
+        of the statistic, not its standard error.
+        """
+        nPixel, nSample, sigma = 512, 4, 10.0
+        image = afwImage.ImageF(nPixel, nPixel)
+        image.array[:] = np.random.normal(0.0, sigma, (nPixel, nPixel))
+        bgCtrl = afwMath.BackgroundControl(nSample, nSample)
+        bgCtrl.setStatisticsProperty(afwMath.MEAN)
+        statsImage = afwMath.makeBackground(image, bgCtrl).getStatsImage()
+        cells = image.array.reshape(nSample, nPixel//nSample, nSample, nPixel//nSample)
+        expected = cells.astype(float).var(axis=(1, 3), ddof=1)/(nPixel//nSample)**2
+        self.assertFloatsAlmostEqual(statsImage.variance.array, expected.astype(np.float32), rtol=1e-5)
+
+    def testApproximateBBox(self):
+        """Test that an approximated background respects the bounding box of
+        the original image and of any requested subimage.
+        """
+        image = afwImage.ImageF(self.image.getBBox())
+        y, x = np.mgrid[0:image.getHeight(), 0:image.getWidth()]
+        image.array[:] = 100.0 + x + 2.0*y
+        bgCtrl = afwMath.BackgroundControl(5, 5)
+        bgCtrl.setApproximateControl(
+            afwMath.ApproximateControl(afwMath.ApproximateControl.CHEBYSHEV, 1, 1, False))
+        bkgd = afwMath.makeBackground(image, bgCtrl)
+
+        full = bkgd.getImageF()
+        self.assertImagesAlmostEqual(full, image, atol=1e-3)
+        self.assertEqual(full.getBBox(), image.getBBox())
+
+        subBBox = lsst.geom.Box2I(lsst.geom.Point2I(1020, 530), lsst.geom.Extent2I(30, 40))
+        sub = bkgd.getImageF(subBBox, bgCtrl.getInterpStyle())
+        self.assertEqual(sub.getBBox(), subBBox)
+        self.assertImagesEqual(sub, afwImage.ImageF(full, subBBox))
+
+    def testMoreSamplesThanPixels(self):
+        """Test a BackgroundMI made from a stats image that is larger than the
+        image that it describes.
+        """
+        for imageSize, statsSize in (((20, 50), (24, 5)), ((50, 20), (5, 24)), ((20, 20), (24, 24))):
+            with self.subTest(imageSize=imageSize, statsSize=statsSize):
+                statsImage = afwImage.MaskedImageF(*statsSize)
+                statsImage.image.array[:] = self.val
+                bbox = lsst.geom.Box2I(lsst.geom.Point2I(3, 4), lsst.geom.Extent2I(*imageSize))
+                bkgd = afwMath.BackgroundMI(bbox, statsImage)
+                image = bkgd.getImageF(afwMath.Interpolate.LINEAR, afwMath.REDUCE_INTERP_ORDER)
+                self.assertEqual(image.getBBox(), bbox)
+                self.assertFloatsAlmostEqual(image.array, float(self.val), rtol=1e-6)
+
+        # With far more samples than pixels many sample centers coincide, and
+        # there is no interpolation to do.
+        statsImage = afwImage.MaskedImageF(4000, 5)
+        bkgd = afwMath.BackgroundMI(lsst.geom.Box2I(lsst.geom.Point2I(3, 4), lsst.geom.Extent2I(2, 50)),
+                                    statsImage)
+        with self.assertRaises(lsst.pex.exceptions.RuntimeError):
+            bkgd.getImageF(afwMath.Interpolate.LINEAR, afwMath.REDUCE_INTERP_ORDER)
+
     def testGetBinCenters(self):
         """Test methods for getting the bin centers from a BackgroundMI."""
         bgCtrl = afwMath.BackgroundControl(2, 3)

@@ -487,6 +487,9 @@ public:
 
     /**
      * Return the image of statistical quantities extracted from the image
+     *
+     * The variance plane holds the variance of each of those quantities, i.e. the square of its standard
+     * error.
      */
     lsst::afw::image::MaskedImage<InternalPixelT> getStatsImage() const { return _statsImage; }
 

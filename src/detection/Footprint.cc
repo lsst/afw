@@ -134,10 +134,11 @@ void Footprint::erode(geom::SpanSet const& other) {
 }
 
 void Footprint::removeOrphanPeaks() {
-    for (auto iter = getPeaks().begin(); iter != getPeaks().end(); ++iter) {
-        if (!getSpans()->contains(lsst::geom::Point2I(iter->getIx(), iter->getIy()))) {
+    for (auto iter = getPeaks().begin(); iter != getPeaks().end();) {
+        if (getSpans()->contains(lsst::geom::Point2I(iter->getIx(), iter->getIy()))) {
+            ++iter;
+        } else {
             iter = getPeaks().erase(iter);
-            --iter;
         }
     }
 }

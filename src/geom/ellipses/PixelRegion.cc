@@ -21,6 +21,7 @@
  * see <http://www.lsstcorp.org/LegalNotices/>.
  */
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include "boost/optional.hpp"
@@ -98,9 +99,8 @@ private:
 };
 
 PixelRegion::PixelRegion(Ellipse const& ellipse)
-    : _bbox(ellipse.computeBBox(), lsst::geom::Box2I::EXPAND)
 {
-    // Initial temporary bounding box that may be larger than the final one.
+    // Temporary bounding box that may be larger than the final one.
     lsst::geom::Box2I envelope(ellipse.computeBBox(), lsst::geom::Box2I::EXPAND);
 
     if (envelope.isEmpty()) {
@@ -143,7 +143,17 @@ Span const PixelRegion::getSpanAt(int y) const {
             % y % _bbox.getMinY() % _bbox.getMaxY()).str()
         );
     }
-    return _spans[y - _bbox.getBeginY()];
+    // Spans are ordered by y, but an ellipse that is narrower than a pixel can
+    // pass between the pixel centers of a row and have no span there.
+    auto const iter = std::lower_bound(_spans.begin(), _spans.end(), y,
+                                       [](Span const& span, int row) { return span.getY() < row; });
+    if (iter == _spans.end() || iter->getY() != y) {
+        throw LSST_EXCEPT(
+            pex::exceptions::OutOfRangeError,
+            (boost::format("No pixels at y=%s in pixel region") % y).str()
+        );
+    }
+    return *iter;
 }
 
 }  // namespace ellipses

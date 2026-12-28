@@ -204,6 +204,30 @@ class FootprintTestCase(unittest.TestCase):
         self.footprint.dilate(1, afwGeom.Stencil.BOX)
         self.assertEqual(self.footprint.spans, self.spans)
 
+    def testErodeRemovesOrphanPeaks(self):
+        """Test that eroding removes exactly the peaks that are no longer
+        inside the footprint, wherever they are in the peak list.
+        """
+        inside = [(0, 0), (1, -1), (-3, 3)]
+        outside = [(4, 4), (-4, 0), (0, -4)]
+        for peaks in (
+            outside[:1] + inside,
+            inside + outside[:1],
+            outside[:2] + inside + outside[2:],
+            [inside[0], outside[0], inside[1], outside[1]],
+            outside,
+            outside[:1],
+            inside,
+            [],
+        ):
+            with self.subTest(peaks=peaks):
+                footprint = afwDet.Footprint(self.spans)
+                for n, (x, y) in enumerate(peaks):
+                    footprint.addPeak(x, y, 100 - n)
+                footprint.erode(1, afwGeom.Stencil.BOX)
+                self.assertEqual([(p.getIx(), p.getIy()) for p in footprint.peaks],
+                                 [p for p in peaks if p in inside])
+
     def testSplit(self):
         spanList = [afwGeom.Span(0, 2, 4),
                     afwGeom.Span(1, 2, 4),

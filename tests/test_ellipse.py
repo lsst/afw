@@ -146,6 +146,51 @@ class EllipseTestCase(lsst.utils.tests.TestCase):
                     self.assertTrue(bbox.contains(span.getMin()))
                     self.assertTrue(bbox.contains(span.getMax()))
 
+    def checkPixelRegionRows(self, region):
+        """Check the bounding box of a PixelRegion and its access by row."""
+        spans = {span.getY(): span for span in region}
+        expected = lsst.geom.Box2I()
+        for span in spans.values():
+            expected.include(span.getMin())
+            expected.include(span.getMax())
+        bbox = region.getBBox()
+        self.assertEqual(bbox, expected)
+        rows = range(bbox.getBeginY() - 2, bbox.getEndY() + 2) if spans else range(-3, 4)
+        for y in rows:
+            if y in spans:
+                self.assertEqual(region.getSpanAt(y), spans[y])
+            else:
+                with self.assertRaises(lsst.pex.exceptions.OutOfRangeError):
+                    region.getSpanAt(y)
+
+    def testPixelRegionRows(self):
+        """Test that PixelRegion.getBBox is tight and getSpanAt returns the
+        requested row.
+        """
+        for core in self.cores:
+            for center in (lsst.geom.Point2D(0.0, 0.0), lsst.geom.Point2D(50.3, 60.7)):
+                with self.subTest(core=str(core), center=center):
+                    self.checkPixelRegionRows(
+                        lsst.afw.geom.ellipses.PixelRegion(lsst.afw.geom.Ellipse(core, center)))
+
+    def testPixelRegionEmpty(self):
+        """Test an ellipse that lies between pixel centers."""
+        region = lsst.afw.geom.ellipses.PixelRegion(
+            lsst.afw.geom.Ellipse(lsst.afw.geom.ellipses.Axes(0.2, 0.2, 0.0), lsst.geom.Point2D(0.5, 0.5)))
+        self.assertEqual(len(list(region)), 0)
+        self.assertTrue(region.getBBox().isEmpty())
+        self.checkPixelRegionRows(region)
+
+    def testPixelRegionMissingRows(self):
+        """Test a thin tilted ellipse that misses all of the pixel centers in
+        some of the rows it crosses.
+        """
+        region = lsst.afw.geom.ellipses.PixelRegion(
+            lsst.afw.geom.Ellipse(lsst.afw.geom.ellipses.Axes(20.0, 0.1, 1.0), lsst.geom.Point2D(50.0, 50.0)))
+        self.assertGreater(len(list(region)), 1)
+        self.assertLess(len(list(region)), region.getBBox().getHeight())
+        self.checkPixelRegionRows(region)
+
 
 class MemoryTester(lsst.utils.tests.MemoryTestCase):
     pass

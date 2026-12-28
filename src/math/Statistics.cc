@@ -133,7 +133,9 @@ using AlwaysF = AlwaysFalse;
  * There is apparently an attempt to correct for bias in the factor (n - 1)/n.  RHL
  */
 inline double varianceError(double const variance, int const n) {
-    return 2 * (n - 1) * variance * variance / static_cast<double>(n * n);
+    // Do the arithmetic in double precision, because n*n overflows an int for images of modest size.
+    double const nPoint = n;
+    return 2 * (nPoint - 1) * variance * variance / (nPoint * nPoint);
 }
 
 /// @internal return type for processPixels
@@ -631,8 +633,14 @@ namespace {
             std::nth_element(img.begin(), mid25a, mid50a);
 
             // and the adjacent points for each ... use the smallest segments available.
-            std::nth_element(mid50a, mid50b, mid75a);
-            std::nth_element(mid25a, mid25b, mid50a);
+            // With two or three points the segments that end at mid75a or mid50a can stop short of the
+            // adjacent point, which the partitions above have then already put in place.
+            if (mid50b < mid75a) {
+                std::nth_element(mid50a, mid50b, mid75a);
+            }
+            if (mid25b < mid50a) {
+                std::nth_element(mid25a, mid25b, mid50a);
+            }
             std::nth_element(mid75a, mid75b, img.end());
 
             // interpolate linearly between the adjacent values
@@ -1026,7 +1034,7 @@ std::pair<double, double> Statistics::getResult(Property const iProp) const {
         case VARIANCECLIP:
             ret.first = _varianceclip.first;
             if (_flags & ERRORS) {
-                ret.second = ret.second;
+                ret.second = ::sqrt(_varianceclip.second);
             }
             break;
         case STDEVCLIP:

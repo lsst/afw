@@ -594,6 +594,45 @@ class StatisticsTestCase(lsst.utils.tests.TestCase):
             self.assertEqual(stats.getValue(afwMath.NCLIPPED), 1)
             self.assertEqual(stats.getValue(afwMath.NPOINT), image.getBBox().getArea())
 
+    def testVarianceErrorLargeN(self):
+        """Test the errors on variances when the square of the number of
+        pixels does not fit in a 32-bit integer.
+        """
+        rng = np.random.default_rng(5)
+        for n in (1000, 65536, 92682, 1000000):
+            with self.subTest(n=n):
+                image = afwImage.ImageF(n, 1)
+                image.array[:] = rng.normal(0.0, 10.0, (1, n))
+                stats = afwMath.makeStatistics(
+                    image,
+                    afwMath.VARIANCE | afwMath.STDEV | afwMath.VARIANCECLIP | afwMath.STDEVCLIP
+                    | afwMath.NCLIPPED | afwMath.ERRORS,
+                )
+                nClip = n - stats.getValue(afwMath.NCLIPPED)
+                for varianceProp, stdevProp, nUsed in (
+                    (afwMath.VARIANCE, afwMath.STDEV, n),
+                    (afwMath.VARIANCECLIP, afwMath.STDEVCLIP, nClip),
+                ):
+                    variance, varianceErr = stats.getResult(varianceProp)
+                    stdev, stdevErr = stats.getResult(stdevProp)
+                    expected = variance * math.sqrt(2.0 * (nUsed - 1.0)) / nUsed
+                    self.assertFloatsAlmostEqual(varianceErr, expected, rtol=1e-10)
+                    self.assertFloatsAlmostEqual(stdevErr, 0.5 * expected / stdev, rtol=1e-10)
+
+    def testQuartilesFewPixels(self):
+        """Test the median and inter-quartile range of very small images."""
+        rng = np.random.default_rng(6)
+        for n in range(1, 9):
+            for _ in range(20):
+                values = rng.normal(0.0, 10.0, n).astype(np.float32)
+                with self.subTest(values=values):
+                    image = afwImage.ImageF(n, 1)
+                    image.array[:] = values
+                    stats = afwMath.makeStatistics(image, afwMath.MEDIAN | afwMath.IQRANGE)
+                    q25, q50, q75 = np.percentile(values.astype(float), [25, 50, 75])
+                    self.assertFloatsAlmostEqual(stats.getValue(afwMath.MEDIAN), q50, atol=1e-5)
+                    self.assertFloatsAlmostEqual(stats.getValue(afwMath.IQRANGE), q75 - q25, atol=1e-5)
+
     def testNMasked(self):
         """Test that NMASKED works"""
         maskVal = 0xBE
