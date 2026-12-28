@@ -261,14 +261,20 @@ std::shared_ptr<image::Image<PixelT>> BackgroundMI::doGetImage(
 
     // if we're approximating, don't bother with the rest of the interp-related work.  Return from here.
     if (_bctrl->getApproximateControl()->getStyle() != ApproximateControl::UNKNOWN) {
-        return doGetApproximate<PixelT>(*_bctrl->getApproximateControl(), _asUsedUndersampleStyle)
-                ->getImage();
+        // The approximation is made in coordinates relative to the corner of the original image.
+        auto approx = doGetApproximate<PixelT>(*_bctrl->getApproximateControl(), _asUsedUndersampleStyle)
+                              ->getImage();
+        approx->setXY0(_imgBBox.getMin());
+        if (bbox == _imgBBox) {
+            return approx;
+        }
+        bool const deep = true;
+        return std::make_shared<image::Image<PixelT>>(*approx, bbox, image::PARENT, deep);
     }
 
     // =============================================================
     // --> We'll store nxSample fully-interpolated columns to interpolate the rows over
     // make a vector containing the y pixel coords for the column
-    int const width = _imgBBox.getWidth();
     int const height = _imgBBox.getHeight();
     auto const bboxOff = bbox.getMin() - _imgBBox.getMin();
 
@@ -277,7 +283,7 @@ std::shared_ptr<image::Image<PixelT>> BackgroundMI::doGetImage(
         ypix[iY] = iY;
     }
 
-    _gridColumns.resize(width);
+    _gridColumns.resize(nxSample);
     for (int iX = 0; iX < nxSample; ++iX) {
         _setGridColumns(interpStyle, undersampleStyle, iX, ypix);
     }
