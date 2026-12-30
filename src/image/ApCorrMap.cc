@@ -66,7 +66,7 @@ void ApCorrMap::set(std::string const& name, std::shared_ptr<math::BoundedField>
                  MAX_NAME_LENGTH)
                         .str());
     }
-    _internal.insert(std::make_pair(name, field));
+    _internal.insert_or_assign(name, field);
 }
 
 namespace {
