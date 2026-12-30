@@ -137,6 +137,7 @@ void Exposure<ImageT, MaskT, VarianceT>::writeFits(std::string const &fileName,
                                                    fits::CompressionOptions const * varianceOptions) const {
     fits::Fits fitsfile(fileName, "w", fits::Fits::AUTO_CLOSE | fits::Fits::AUTO_CHECK);
     writeFits(fitsfile, imageOptions, maskOptions, varianceOptions);
+    fitsfile.closeFile();
 }
 
 template <typename ImageT, typename MaskT, typename VarianceT>
@@ -146,6 +147,7 @@ void Exposure<ImageT, MaskT, VarianceT>::writeFits(fits::MemFileManager &manager
                                                    fits::CompressionOptions const * varianceOptions) const {
     fits::Fits fitsfile(manager, "w", fits::Fits::AUTO_CLOSE | fits::Fits::AUTO_CHECK);
     writeFits(fitsfile, imageOptions, maskOptions, varianceOptions);
+    fitsfile.closeFile();
 }
 
 template <typename ImageT, typename MaskT, typename VarianceT>

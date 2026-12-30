@@ -198,6 +198,7 @@ void Mask<MaskPixelT>::writeFits(std::string const& fileName,
                                  std::string const& mode) const {
     fits::Fits fitsfile(fileName, mode, fits::Fits::AUTO_CLOSE | fits::Fits::AUTO_CHECK);
     writeFits(fitsfile, metadata_i);
+    fitsfile.closeFile();
 }
 
 
@@ -207,6 +208,7 @@ void Mask<MaskPixelT>::writeFits(fits::MemFileManager& manager,
                                  std::string const& mode) const {
     fits::Fits fitsfile(manager, mode, fits::Fits::AUTO_CLOSE | fits::Fits::AUTO_CHECK);
     writeFits(fitsfile, metadata_i);
+    fitsfile.closeFile();
 }
 
 
@@ -222,6 +224,7 @@ void Mask<MaskPixelT>::writeFits(std::string const& filename, fits::CompressionO
                                  daf::base::PropertySet const * header) const {
     fits::Fits fitsfile(filename, mode, fits::Fits::AUTO_CLOSE | fits::Fits::AUTO_CHECK);
     writeFits(fitsfile, options, header);
+    fitsfile.closeFile();
 }
 
 
@@ -231,6 +234,7 @@ void Mask<MaskPixelT>::writeFits(fits::MemFileManager& manager, fits::Compressio
                                  daf::base::PropertySet const * header) const {
     fits::Fits fitsfile(manager, mode, fits::Fits::AUTO_CLOSE | fits::Fits::AUTO_CHECK);
     writeFits(fitsfile, options, header);
+    fitsfile.closeFile();
 }
 
 

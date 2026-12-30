@@ -1806,8 +1806,25 @@ Fits::Fits(MemFileManager &manager, std::string const &mode, int behavior_)
 }
 
 void Fits::closeFile() {
+    if (!fptr) return;
+    // The name is not available for the message once the file is closed.
+    std::string const fileName = getFileName();
     fits_close_file(reinterpret_cast<fitsfile *>(fptr), &status);
     fptr = nullptr;
+    if ((behavior & AUTO_CHECK) && status != 0) {
+        std::string const message = makeErrorMessage(fileName, status, "Closing file");
+        status = 0;
+        throw LSST_EXCEPT(FitsError, message);
+    }
+}
+
+Fits::~Fits() {
+    if (!fptr || !(behavior & AUTO_CLOSE)) return;
+    try {
+        closeFile();
+    } catch (std::exception const &err) {
+        LOGLS_ERROR("lsst.afw.fits", err.what());
+    }
 }
 
 std::shared_ptr<daf::base::PropertyList> combineMetadata(

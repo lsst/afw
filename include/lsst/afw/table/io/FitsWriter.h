@@ -37,6 +37,7 @@ public:
     static void apply(OutputT& output, std::string const& mode, ContainerT const& container, int flags) {
         Fits fits(output, mode, Fits::AUTO_CLOSE | Fits::AUTO_CHECK);
         apply(fits, container, flags);
+        fits.closeFile();
     }
 
     /// Low-level driver for writing FITS files, operating on an open FITS file.
