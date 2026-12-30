@@ -187,6 +187,37 @@ class FitsTestCase(lsst.utils.tests.TestCase):
             new = lsst.afw.fits.Fits(manager, "r").readMetadata(True)
             self.assertEqual(new[key], longString)
 
+    def testApostrophes(self):
+        """Check that strings with apostrophes are read back unchanged, also
+        if they continue on other cards.
+        """
+        header = PropertyList()
+        header["SHORT"] = "Barnard's star"
+        header["ATSTART"] = "'quoted' text"
+        header["ONLY"] = "'"
+        header["TWO"] = "two '' together"
+        header["ATEND"] = "the stars'"
+        header["SLASH"] = "a 'b' / 'c'"
+        # Apostrophes at each position relative to the ends of the cards.
+        for i in range(70):
+            header[f"LONG{i}"] = "x"*i + " 'parent' and 'peakId' / it's unique " + "y"*100 + "'s end"
+        expected = header.toDict()
+        # A second cycle would double any apostrophe that is still escaped.
+        for cycle in range(2):
+            header = self.writeAndRead(header)
+            self.assertEqual({key: header[key] for key in expected}, expected)
+            self.assertNotIn("CONTINUE", header)
+
+    def testCommentAfterApostrophes(self):
+        """Check that comments are read after strings with apostrophes."""
+        header = PropertyList()
+        header.set("LONG", "x"*60 + " it's / a long string", "The comment's text")
+        header.set("SHORT", "it's / short", "Another comment")
+        output = self.writeAndRead(header)
+        self.assertEqual(output.getComment("SHORT"), "Another comment")
+        self.assertEqual(output["LONG"], header["LONG"])
+        self.assertIn("comment's text", output.getComment("LONG"))
+
 
 class TestMemory(lsst.utils.tests.MemoryTestCase):
     pass
