@@ -406,9 +406,11 @@ ast::FitsChan getFitsChanFromPropertyList(daf::base::PropertySet& metadata,
                 }
             } else if (type == typeid(std::string)) {
                 std::string str = metadata.get<std::string>(name);
-                // No support for long strings yet so skip those
-                if (str.size() <= 68) {
-                    fc.setFitsS(name, metadata.get<std::string>(name));
+                // No support for long strings yet so skip those.
+                // An apostrophe takes two characters in a FITS header.
+                auto const encodedSize = str.size() + std::count(str.begin(), str.end(), '\'');
+                if (encodedSize <= 68) {
+                    fc.setFitsS(name, str);
                 }
             }
         }
