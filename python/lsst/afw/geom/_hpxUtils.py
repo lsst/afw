@@ -113,8 +113,8 @@ def makeHpxWcs(hips_order, pixel, shift_order=9, validate_pixel_id=True):
     # https://ui.adsabs.harvard.edu/abs/2007MNRAS.381..865C/abstract
     # which defines the standard H = 4, K = 3 pixelization parameters
     # encoded in PV2_1 = H, PV2_2 = K.
-    # The CRVAL1, CRVAL2 values should always be 0, 0 according to
-    # the FITS standard.
+    # The pixels of the projection are HEALPix pixels in equatorial
+    # coordinates if CRVAL2 is 0 and CRVAL1 is a multiple of 90 degrees.
     # The CD matrix is defined in wcslib HPXcvt.c.
     # The Calabretta & Roukema (2007) paper and wcslib HPXcvt.c only
     # define full-sky HPX projections.  For single pixels we
@@ -133,7 +133,23 @@ def makeHpxWcs(hips_order, pixel, shift_order=9, validate_pixel_id=True):
     # a non-trivial computation, and typically is outside of the
     # tile pixel itself.  Therefore, these values are not the same
     # as the values computed from HEALPix `pix2ang()`.
-    cent_ra_proj, cent_dec_proj = _hpx_projected_center(hips_order, pixel, validate_pixel_id)
+    #
+    # The projection is cut 180 degrees away from CRVAL1. Positions on the two
+    # sides of the cut are far apart in the projection plane, and positions
+    # beyond it are undefined. The cut must therefore not touch the tile or
+    # images that overlap it, so CRVAL1 is 180 for all tiles in base pixels
+    # that touch RA = 180. In that projection they have the place of the base
+    # pixel on the other side of the pole.
+    base_pixel, pixel_in_base = divmod(pixel, nside_cell*nside_cell)
+    crval_ra = 0.0
+    if base_pixel in (1, 2, 6, 9, 10):
+        crval_ra = 180.0
+        base_pixel = 4*(base_pixel//4) + (base_pixel + 2) % 4
+    cent_ra_proj, cent_dec_proj = _hpx_projected_center(
+        hips_order,
+        base_pixel*nside_cell*nside_cell + pixel_in_base,
+        validate_pixel_id,
+    )
 
     md = PropertySet()
     md['CD1_1'] = -cos45_scale
@@ -142,7 +158,7 @@ def makeHpxWcs(hips_order, pixel, shift_order=9, validate_pixel_id=True):
     md['CD2_2'] = -cos45_scale
     md['CTYPE1'] = 'RA---HPX'
     md['CTYPE2'] = 'DEC--HPX'
-    md['CRVAL1'] = 0.0
+    md['CRVAL1'] = crval_ra
     md['CRVAL2'] = 0.0
     md['PV2_1'] = 4
     md['PV2_2'] = 3
