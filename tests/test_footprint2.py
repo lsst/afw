@@ -779,6 +779,65 @@ class PeaksInFootprintsTestCase(unittest.TestCase):
 
         self.checkPeaks(frame=3)
 
+    def testMergeGrownFootprintPeaks(self):
+        """Test that grown footprints keep the peaks of all their parts, and
+        get no others.
+        """
+        # Groups of pixels that overlap after growth, far from each other. The
+        # groups have pixels of one sign or of both, and the numbers of the
+        # footprints in a group differ between the two signs.
+        positive = [(10, 10), (13, 10), (40, 12), (70, 40), (73, 40), (70, 43)]
+        negative = [(100, 5), (40, 15), (43, 15), (71, 37), (100, 70), (103, 70)]
+        groups = [
+            positive[:2],
+            negative[:1],
+            positive[2:3] + negative[1:3],
+            positive[3:] + negative[3:4],
+            negative[4:],
+        ]
+        image = afwImage.ImageF(120, 90)
+        for i, (x, y) in enumerate(positive):
+            image[x, y] = 20 + i
+        for i, (x, y) in enumerate(negative):
+            image[x, y] = -20 - i
+        for grow in (2, 3):
+            with self.subTest(grow=grow):
+                merged = afwDetect.FootprintSet(image, afwDetect.Threshold(10))
+                merged.merge(
+                    afwDetect.FootprintSet(
+                        image, afwDetect.Threshold(10, afwDetect.Threshold.VALUE, False)
+                    ),
+                    grow,
+                    grow,
+                )
+                peaks = [
+                    sorted((peak.getIx(), peak.getIy()) for peak in footprint.peaks)
+                    for footprint in merged.getFootprints()
+                ]
+                self.assertEqual(sorted(peaks), sorted(sorted(group) for group in groups))
+
+    def testMergeManyFootprints(self):
+        """Test the peaks if the numbers of the footprints of both sets need
+        more than 32 bits together.
+        """
+        image = afwImage.ImageF(1200, 1200)
+        image.array[1:-1:3, 1:-1:3] = 1
+        lower = image.clone()
+        lower.array[600:] = 0
+        image.array[:600] = 0
+        merged = afwDetect.FootprintSet(lower, afwDetect.Threshold(0.5))
+        n = len(merged.getFootprints())
+        other = afwDetect.FootprintSet(image, afwDetect.Threshold(0.5))
+        self.assertGreater(n.bit_length() + len(other.getFootprints()).bit_length(), 32)
+        n += len(other.getFootprints())
+        merged.merge(other)
+        self.assertEqual(len(merged.getFootprints()), n)
+        wrong = sum(
+            len(footprint.peaks) != 1 or not footprint.contains(footprint.peaks[0].getI())
+            for footprint in merged.getFootprints()
+        )
+        self.assertEqual(wrong, 0)
+
 
 class MemoryTester(lsst.utils.tests.MemoryTestCase):
     pass

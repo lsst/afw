@@ -74,7 +74,7 @@ double toNanojanskyErr(double instFluxErr, double scale) {
 }
 
 double toMagnitudeErr(double instFlux, double instFluxErr) {
-    return 2.5 / std::log(10.0) * (instFluxErr / instFlux);
+    return 2.5 / std::log(10.0) * (instFluxErr / std::abs(instFlux));
 }
 
 }  // anonymous namespace

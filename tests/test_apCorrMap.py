@@ -93,6 +93,16 @@ class ApCorrMapTestCase(lsst.utils.tests.TestCase):
             self.map["e"]
         self.assertEqual(self.map.get("d"), self.map["d"])
 
+    def testReplace(self):
+        """Test that setting an existing name replaces its field."""
+        field = lsst.afw.math.ChebyshevBoundedField(self.bbox, np.random.randn(2, 2))
+        self.map.set("a", field)
+        self.assertEqual(self.map["a"], field)
+        self.assertEqual(len(self.map), 3)
+        field = lsst.afw.math.ChebyshevBoundedField(self.bbox, np.random.randn(2, 2))
+        self.map["a"] = field
+        self.assertEqual(self.map["a"], field)
+
     def testPersistence(self):
         """Test that we can round-trip an ApCorrMap through FITS persistence.
         """

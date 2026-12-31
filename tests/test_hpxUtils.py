@@ -24,8 +24,11 @@ import hpgeom as hpg
 import numpy as np
 from astropy.wcs import WCS
 
+import lsst.geom
 import lsst.utils.tests
 import lsst.afw.geom as afwGeom
+import lsst.afw.image as afwImage
+import lsst.afw.math as afwMath
 
 
 class HpxUtilsTestCase(lsst.utils.tests.TestCase):
@@ -46,7 +49,11 @@ class HpxUtilsTestCase(lsst.utils.tests.TestCase):
                      (302.0, -67.0),
                      (332.0, 75.0),
                      (348.0, -83.0),
-                     (358.0, 89.0)]
+                     (358.0, 89.0),
+                     (180.0, 0.0),
+                     (180.0, -41.0),
+                     (179.99, -60.0),
+                     (180.01, 60.0)]
 
         # Default order of 11 (nside=2048) gives 0.2" pixels for 512
         # subpixels
@@ -116,6 +123,43 @@ class HpxUtilsTestCase(lsst.utils.tests.TestCase):
                 # The astropy warping is only consistent at the 5e-11 level.
                 self.assertFloatsAlmostEqual(astropy_ra, ra, atol=5e-11/cos_dec)
                 self.assertFloatsAlmostEqual(astropy_dec, dec, atol=5e-11)
+
+    def test_warp_across_seam(self):
+        """Test that a tile is filled by an image that covers it, also if the
+        image reaches across RA=0 or RA=180.
+        """
+        shift_order = 7
+        n_pix = 2**shift_order
+        tile_box = lsst.geom.Box2I(lsst.geom.Point2I(0, 0), lsst.geom.Extent2I(n_pix, n_pix))
+        size = 4*n_pix
+        image = afwImage.MaskedImageF(size, size)
+        image.set(1.0)
+        warper = afwMath.Warper("bilinear", interpLength=1)
+        for hips_order in (8, 11):
+            nside = 2**hips_order
+            scale = np.sqrt(hpg.nside_to_pixel_area(nside*n_pix, degrees=True))*lsst.geom.degrees
+            offset = np.sqrt(hpg.nside_to_pixel_area(nside, degrees=True))/2
+            for seam in (0.0, 180.0):
+                for dec in (-75.0, -42.0, -20.0, 0.0, 30.0, 60.0):
+                    for side in (-1, 0, 1):
+                        with self.subTest(hips_order=hips_order, seam=seam, dec=dec, side=side):
+                            ra = (seam + side*offset/np.cos(np.deg2rad(dec))) % 360.0
+                            pixel = hpg.angle_to_pixel(nside, ra, dec)
+                            center = lsst.geom.SpherePoint(*hpg.pixel_to_angle(nside, pixel),
+                                                           lsst.geom.degrees)
+                            wcs = afwGeom.makeSkyWcs(
+                                crpix=lsst.geom.Point2D(size/2, size/2),
+                                crval=center,
+                                cdMatrix=afwGeom.makeCdMatrix(scale=scale),
+                            )
+                            tile_wcs = afwGeom.makeHpxWcs(hips_order, pixel, shift_order=shift_order)
+                            tile = warper.warpImage(tile_wcs, image, wcs, maxBBox=tile_box)
+                            self.assertEqual(tile.getBBox(), tile_box)
+                            # Warping also needs the position of the pixel
+                            # before each row and column. For the first ones
+                            # that is outside of the projection if the tile
+                            # is at the edge of a base pixel near the poles.
+                            self.assertTrue(np.isfinite(tile.image.array[1:, 1:]).all())
 
     def test_hpx_wcs_bad_inputs(self):
         """Test assertions for bad inputs to makeHpxWcs()

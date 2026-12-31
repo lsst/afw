@@ -762,6 +762,22 @@ void Fits::readKey(std::string const &key, T &value) {
     }
 }
 
+namespace {
+
+// Return the position of the apostrophe that closes a FITS string, or npos if there is none.
+//
+// `start` is the position after the opening apostrophe.  An apostrophe that is part of the string is
+// written as two.
+std::size_t findClosingQuote(std::string const &card, std::size_t start) {
+    std::size_t position = card.find('\'', start);
+    while (position != std::string::npos && position + 1 < card.size() && card[position + 1] == '\'') {
+        position = card.find('\'', position + 2);
+    }
+    return position;
+}
+
+}  // namespace
+
 void Fits::forEachKey(HeaderIterationFunctor &functor) {
     char key[81];  // allow for terminating NUL
     char value[81];
@@ -804,7 +820,7 @@ void Fits::forEachKey(HeaderIterationFunctor &functor) {
                                 fptr, status,
                                 boost::format("Invalid CONTINUE at header key %d: \"%s\".") % i % card));
             }
-            std::size_t lastQuote = card.find('\'', firstQuote + 1);
+            std::size_t lastQuote = findClosingQuote(card, firstQuote + 1);
             if (lastQuote == std::string::npos) {
                 throw LSST_EXCEPT(
                         FitsError,
@@ -931,7 +947,8 @@ void MetadataIterationFunctor::operator()(std::string const &key, std::string co
         converter >> val;
         add(key, val, comment);
     } else if (std::regex_match(value, matchStrings, fitsStringRegex)) {
-        std::string const str = matchStrings[1].str();  // strip off the enclosing single quotes
+        std::string str = matchStrings[1].str();  // strip off the enclosing single quotes
+        boost::replace_all(str, "''", "'");      // an apostrophe in the string is written as two
         double val = stringToNonFiniteDouble(str);
         if (val != 0.0) {
             add(key, val, comment);
@@ -1789,8 +1806,25 @@ Fits::Fits(MemFileManager &manager, std::string const &mode, int behavior_)
 }
 
 void Fits::closeFile() {
+    if (!fptr) return;
+    // The name is not available for the message once the file is closed.
+    std::string const fileName = getFileName();
     fits_close_file(reinterpret_cast<fitsfile *>(fptr), &status);
     fptr = nullptr;
+    if ((behavior & AUTO_CHECK) && status != 0) {
+        std::string const message = makeErrorMessage(fileName, status, "Closing file");
+        status = 0;
+        throw LSST_EXCEPT(FitsError, message);
+    }
+}
+
+Fits::~Fits() {
+    if (!fptr || !(behavior & AUTO_CLOSE)) return;
+    try {
+        closeFile();
+    } catch (std::exception const &err) {
+        LOGLS_ERROR("lsst.afw.fits", err.what());
+    }
 }
 
 std::shared_ptr<daf::base::PropertyList> combineMetadata(

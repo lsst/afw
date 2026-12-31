@@ -113,7 +113,7 @@ std::shared_ptr<daf::base::PropertyList> MaskedImageFitsReader::readImageMetadat
 
 std::shared_ptr<daf::base::PropertyList> MaskedImageFitsReader::readMaskMetadata() {
     if (!_maskMetadata) {
-        _maskReader.readMetadata();
+        _maskMetadata = _maskReader.readMetadata();
         checkExtType(_maskReader, _maskMetadata, "MASK");
     }
     return _maskMetadata;
@@ -121,7 +121,7 @@ std::shared_ptr<daf::base::PropertyList> MaskedImageFitsReader::readMaskMetadata
 
 std::shared_ptr<daf::base::PropertyList> MaskedImageFitsReader::readVarianceMetadata() {
     if (!_varianceMetadata) {
-        _varianceReader.readMetadata();
+        _varianceMetadata = _varianceReader.readMetadata();
         checkExtType(_varianceReader, _varianceMetadata, "VARIANCE");
     }
     return _varianceMetadata;

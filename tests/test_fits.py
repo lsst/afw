@@ -20,12 +20,21 @@
 # see <http://www.lsstcorp.org/LegalNotices/>.
 #
 
+import contextlib
 import os
+import resource
 import unittest
+
+import numpy as np
 
 from lsst.daf.base import PropertyList
 
+import lsst.afw.detection
 import lsst.afw.fits
+import lsst.afw.image
+import lsst.afw.math
+import lsst.afw.table
+import lsst.geom
 import lsst.utils.tests
 
 testPath = os.path.abspath(os.path.dirname(__file__))
@@ -186,6 +195,129 @@ class FitsTestCase(lsst.utils.tests.TestCase):
             fits.closeFile()
             new = lsst.afw.fits.Fits(manager, "r").readMetadata(True)
             self.assertEqual(new[key], longString)
+
+    def testApostrophes(self):
+        """Check that strings with apostrophes are read back unchanged, also
+        if they continue on other cards.
+        """
+        header = PropertyList()
+        header["SHORT"] = "Barnard's star"
+        header["ATSTART"] = "'quoted' text"
+        header["ONLY"] = "'"
+        header["TWO"] = "two '' together"
+        header["ATEND"] = "the stars'"
+        header["SLASH"] = "a 'b' / 'c'"
+        # Apostrophes at each position relative to the ends of the cards.
+        for i in range(70):
+            header[f"LONG{i}"] = "x"*i + " 'parent' and 'peakId' / it's unique " + "y"*100 + "'s end"
+        expected = header.toDict()
+        # A second cycle would double any apostrophe that is still escaped.
+        for cycle in range(2):
+            header = self.writeAndRead(header)
+            self.assertEqual({key: header[key] for key in expected}, expected)
+            self.assertNotIn("CONTINUE", header)
+
+    def testCommentAfterApostrophes(self):
+        """Check that comments are read after strings with apostrophes."""
+        header = PropertyList()
+        header.set("LONG", "x"*60 + " it's / a long string", "The comment's text")
+        header.set("SHORT", "it's / short", "Another comment")
+        output = self.writeAndRead(header)
+        self.assertEqual(output.getComment("SHORT"), "Another comment")
+        self.assertEqual(output["LONG"], header["LONG"])
+        self.assertIn("comment's text", output.getComment("LONG"))
+
+
+@contextlib.contextmanager
+def limitedFileSize(size):
+    """Let writes beyond the given size of a file fail, as on a full disk.
+
+    Parameters
+    ----------
+    size : `int`
+        The largest size of a file, in bytes.
+    """
+    soft, hard = resource.getrlimit(resource.RLIMIT_FSIZE)
+    resource.setrlimit(resource.RLIMIT_FSIZE, (size, hard))
+    try:
+        yield
+    finally:
+        resource.setrlimit(resource.RLIMIT_FSIZE, (soft, hard))
+
+
+class FullDiskTestCase(lsst.utils.tests.TestCase):
+    """Test that a file that cannot be written completely raises an exception.
+
+    cfitsio holds back the last blocks of a file until it is closed, so the
+    error appears only then.
+    """
+
+    def assertRaisesIfCut(self, write):
+        """Check that writing raises if the last FITS block does not fit.
+
+        Parameters
+        ----------
+        write : `~collections.abc.Callable`
+            Function that writes a file, given its name.
+        """
+        with lsst.utils.tests.getTempFilePath(".fits") as filename:
+            write(filename)
+            size = os.path.getsize(filename)
+            os.unlink(filename)
+            with limitedFileSize(size - 2880):
+                with self.assertRaises(lsst.afw.fits.FitsError):
+                    write(filename)
+
+    def testImages(self):
+        exposure = lsst.afw.image.ExposureF(100, 100)
+        exposure.image.array[:] = np.random.default_rng(1).normal(size=(100, 100))
+        for name, obj in (("image", exposure.image), ("mask", exposure.mask),
+                          ("masked image", exposure.maskedImage), ("exposure", exposure)):
+            with self.subTest(name=name):
+                self.assertRaisesIfCut(obj.writeFits)
+
+    def testCompressedImages(self):
+        exposure = lsst.afw.image.ExposureF(100, 100)
+        exposure.image.array[:] = np.random.default_rng(1).normal(size=(100, 100))
+        options = lsst.afw.fits.CompressionOptions()
+        for name, obj, args in (("image", exposure.image, (options,)),
+                                ("mask", exposure.mask, (options,)),
+                                ("masked image", exposure.maskedImage, (options, options, options)),
+                                ("exposure", exposure, (options, options, options))):
+            with self.subTest(name=name):
+                self.assertRaisesIfCut(lambda filename: obj.writeFits(filename, *args))
+
+    def testCatalog(self):
+        catalog = lsst.afw.table.ExposureCatalog(lsst.afw.table.ExposureTable.makeMinimalSchema())
+        for i in range(10):
+            catalog.addNew().setPsf(lsst.afw.detection.GaussianPsf(21, 21, 2 + 0.01*i))
+        self.assertRaisesIfCut(catalog.writeFits)
+
+    def testPersistable(self):
+        self.assertRaisesIfCut(lsst.afw.image.PhotoCalib(1.5, 0.1).writeFits)
+
+    def testBackgroundList(self):
+        box = lsst.geom.Box2I(lsst.geom.Point2I(0, 0), lsst.geom.Extent2I(100, 100))
+        background = lsst.afw.math.BackgroundMI(box, lsst.afw.image.MaskedImageF(5, 5))
+        backgrounds = lsst.afw.math.BackgroundList((
+            background, lsst.afw.math.Interpolate.LINEAR, lsst.afw.math.REDUCE_INTERP_ORDER,
+            lsst.afw.math.ApproximateControl.UNKNOWN, 0, 0, False))
+        self.assertRaisesIfCut(backgrounds.writeFits)
+
+    def testExceptionInContext(self):
+        """An error on closing must not replace an earlier exception."""
+        with lsst.utils.tests.getTempFilePath(".fits") as filename:
+            with limitedFileSize(0):
+                with self.assertRaisesRegex(ValueError, "earlier"):
+                    with lsst.afw.fits.Fits(filename, "w") as fits:
+                        fits.createEmpty()
+                        raise ValueError("earlier")
+
+    def testCloseTwice(self):
+        with lsst.utils.tests.getTempFilePath(".fits") as filename:
+            with lsst.afw.fits.Fits(filename, "w") as fits:
+                fits.createEmpty()
+                fits.closeFile()
 
 
 class TestMemory(lsst.utils.tests.MemoryTestCase):

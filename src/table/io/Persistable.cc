@@ -24,11 +24,13 @@ void Persistable::writeFits(fits::Fits &fitsfile) const {
 void Persistable::writeFits(std::string const &fileName, std::string const &mode) const {
     fits::Fits fitsfile(fileName, mode, fits::Fits::AUTO_CLOSE | fits::Fits::AUTO_CHECK);
     writeFits(fitsfile);
+    fitsfile.closeFile();
 }
 
 void Persistable::writeFits(fits::MemFileManager &manager, std::string const &mode) const {
     fits::Fits fitsfile(manager, mode, fits::Fits::AUTO_CLOSE | fits::Fits::AUTO_CHECK);
     writeFits(fitsfile);
+    fitsfile.closeFile();
 }
 
 std::string Persistable::getPersistenceName() const { return std::string(); }

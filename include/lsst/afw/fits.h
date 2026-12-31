@@ -572,7 +572,16 @@ public:
     /// Open or create a FITS file from an in-memory file.
     Fits(MemFileManager& manager, std::string const& mode, int behavior);
 
-    /// Close a FITS file.
+    /**
+     *  Close a FITS file; does nothing if it is closed already.
+     *
+     *  cfitsio writes the last blocks of a file only when it is closed, so code that writes a
+     *  file must call this function to find out whether the file is complete (it may not be if
+     *  the disk is full).
+     *
+     *  @throws FitsError Thrown if AUTO_CHECK is set and the file could not be closed or written
+     *      completely.
+     */
     void closeFile();
 
     /// Go to the first image header in the FITS file
@@ -584,9 +593,8 @@ public:
     /// the compressed image, ready for reading.
     bool checkCompressedImagePhu();
 
-    ~Fits() {
-        if ((fptr) && (behavior & AUTO_CLOSE)) closeFile();
-    }
+    /// Close the file if AUTO_CLOSE is set; an error is logged, because a destructor cannot throw.
+    ~Fits();
 
     // No copying
     Fits(const Fits&) = delete;

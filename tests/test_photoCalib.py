@@ -43,7 +43,7 @@ def computeNanojanskyErr(instFluxErr, calibration):
 
 def computeMagnitudeErr(instFluxErr, instFlux):
     """Return the error on the magnitude."""
-    return 2.5/np.log(10) * instFluxErr / instFlux
+    return 2.5/np.log(10) * instFluxErr / np.abs(instFlux)
 
 
 def makeCalibratedMaskedImage(image, mask, variance, calibration):
@@ -195,6 +195,12 @@ class PhotoCalibTestCase(lsst.utils.tests.TestCase):
         result = photoCalib.instFluxToMagnitude(self.instFlux2, self.instFluxErr1, self.point0)
         self.assertFloatsAlmostEqual(self.mag2, result.value)
         self.assertFloatsAlmostEqual(errMag2, result.error)
+
+        # the magnitude error of a negative flux has the size of that of the
+        # positive flux, and is positive
+        result = photoCalib.instFluxToMagnitude(-self.instFlux1, self.instFluxErr1)
+        self.assertTrue(np.isnan(result.value))
+        self.assertFloatsAlmostEqual(errMag1, result.error)
 
         # test calculations on a single sourceRecord
         record = self.catalog[0]

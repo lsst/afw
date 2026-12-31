@@ -426,6 +426,7 @@ void MaskedImage<ImagePixelT, MaskPixelT, VariancePixelT>::writeFits(
         std::shared_ptr<daf::base::PropertySet const> varianceMetadata) const {
     fits::Fits fitsfile(fileName, "w", fits::Fits::AUTO_CLOSE | fits::Fits::AUTO_CHECK);
     writeFits(fitsfile, metadata, imageMetadata, maskMetadata, varianceMetadata);
+    fitsfile.closeFile();
 }
 
 template <typename ImagePixelT, typename MaskPixelT, typename VariancePixelT>
@@ -436,6 +437,7 @@ void MaskedImage<ImagePixelT, MaskPixelT, VariancePixelT>::writeFits(
         std::shared_ptr<daf::base::PropertySet const> varianceMetadata) const {
     fits::Fits fitsfile(manager, "w", fits::Fits::AUTO_CLOSE | fits::Fits::AUTO_CHECK);
     writeFits(fitsfile, metadata, imageMetadata, maskMetadata, varianceMetadata);
+    fitsfile.closeFile();
 }
 
 namespace {
@@ -475,6 +477,7 @@ void MaskedImage<ImagePixelT, MaskPixelT, VariancePixelT>::writeFits(
     fits::Fits fitsfile(fileName, "w", fits::Fits::AUTO_CLOSE | fits::Fits::AUTO_CHECK);
     writeFits(fitsfile, imageOptions, maskOptions, varianceOptions, metadata, imageMetadata, maskMetadata,
               varianceMetadata);
+    fitsfile.closeFile();
 }
 
 template <typename ImagePixelT, typename MaskPixelT, typename VariancePixelT>
@@ -488,6 +491,7 @@ void MaskedImage<ImagePixelT, MaskPixelT, VariancePixelT>::writeFits(
     fits::Fits fitsfile(manager, "w", fits::Fits::AUTO_CLOSE | fits::Fits::AUTO_CHECK);
     writeFits(fitsfile, imageOptions, maskOptions, varianceOptions, metadata, imageMetadata, maskMetadata,
               varianceMetadata);
+    fitsfile.closeFile();
 }
 
 template <typename ImagePixelT, typename MaskPixelT, typename VariancePixelT>

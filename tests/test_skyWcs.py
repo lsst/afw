@@ -728,6 +728,20 @@ class MetadataWcsTestCase(SkyWcsBaseTestCase):
         for key in self.metadata.keys():
             self.assertEqual(self.metadata[key], metadataCopy[key])
 
+    def testLongStringsInMetadata(self):
+        """Test that strings of any length can be in the metadata.
+
+        An apostrophe takes two characters in a FITS header, so that a string
+        with apostrophes may not fit on a card although it has less than 69
+        characters.
+        """
+        expected = makeSkyWcs(self.metadata, strip=False)
+        for value in ("x"*68, "x"*69, "x"*67 + "'", "'"*34, "'"*35):
+            with self.subTest(value=value):
+                metadata = self.metadata.deepCopy()
+                metadata.set("OBJECT", value)
+                self.assertEqual(makeSkyWcs(metadata, strip=False), expected)
+
     def testNormalizationFk5(self):
         """Test that readLsstSkyWcs correctly normalizes FK5 1975 to ICRS
         """

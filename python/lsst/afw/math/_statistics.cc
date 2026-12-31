@@ -153,8 +153,11 @@ void wrapStatistics(lsst::cpputils::python::WrapperCollection &wrappers) {
     // Declare vector overloads separately to prevent casting errors
     // that otherwise (mysteriously) occur when overloads are tried
     // in order.
-    declareStatisticsVectorOverloads<unsigned short>(wrappers);
+    // The overload for double has to be the first, because pybind11 uses the first one that
+    // accepts the values with a conversion. The one for unsigned short accepts elements of
+    // NumPy arrays of float32, but drops their fractions.
     declareStatisticsVectorOverloads<double>(wrappers);
+    declareStatisticsVectorOverloads<unsigned short>(wrappers);
     declareStatisticsVectorOverloads<float>(wrappers);
     declareStatisticsVectorOverloads<int>(wrappers);
 }

@@ -391,6 +391,7 @@ void Image<PixelT>::writeFits(std::string const& fileName,
                               std::string const& mode) const {
     fits::Fits fitsfile(fileName, mode, fits::Fits::AUTO_CLOSE | fits::Fits::AUTO_CHECK);
     writeFits(fitsfile, metadata_i);
+    fitsfile.closeFile();
 }
 
 template <typename PixelT>
@@ -399,6 +400,7 @@ void Image<PixelT>::writeFits(fits::MemFileManager& manager,
                               std::string const& mode) const {
     fits::Fits fitsfile(manager, mode, fits::Fits::AUTO_CLOSE | fits::Fits::AUTO_CHECK);
     writeFits(fitsfile, metadata_i);
+    fitsfile.closeFile();
 }
 
 
@@ -414,6 +416,7 @@ void Image<PixelT>::writeFits(std::string const& filename, fits::CompressionOpti
                               Mask<MaskPixel> const * mask) const {
     fits::Fits fitsfile(filename, mode, fits::Fits::AUTO_CLOSE | fits::Fits::AUTO_CHECK);
     writeFits(fitsfile, options, header, mask);
+    fitsfile.closeFile();
 }
 
 template <typename PixelT>
@@ -422,6 +425,7 @@ void Image<PixelT>::writeFits(fits::MemFileManager& manager, fits::CompressionOp
                               Mask<MaskPixel> const * mask) const {
     fits::Fits fitsfile(manager, mode, fits::Fits::AUTO_CLOSE | fits::Fits::AUTO_CHECK);
     writeFits(fitsfile, options, header, mask);
+    fitsfile.closeFile();
 }
 
 template <typename PixelT>

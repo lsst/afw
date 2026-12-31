@@ -594,6 +594,37 @@ class StatisticsTestCase(lsst.utils.tests.TestCase):
             self.assertEqual(stats.getValue(afwMath.NCLIPPED), 1)
             self.assertEqual(stats.getValue(afwMath.NPOINT), image.getBBox().getArea())
 
+    def testArrayTypes(self):
+        """Test that sequences of all types of numbers are used with their
+        full precision.
+        """
+        values = [1.5, 2.75, 7.25, 60000.5]
+        weights = [1.0, 0.5, 0.25, 2.0]
+        flags = afwMath.MEAN | afwMath.MEDIAN | afwMath.STDEV | afwMath.MAX
+        ctrl = afwMath.StatisticsControl()
+        for dtype in (np.float32, np.float64):
+            array = np.array(values, dtype=dtype)
+            for data in (array, array[::-1], list(array)):
+                with self.subTest(dtype=dtype, type=type(data)):
+                    stats = afwMath.makeStatistics(data, flags)
+                    self.assertEqual(stats.getValue(afwMath.MEAN), np.mean(values))
+                    self.assertEqual(stats.getValue(afwMath.MEDIAN), np.median(values))
+                    self.assertFloatsAlmostEqual(stats.getValue(afwMath.STDEV), np.std(values, ddof=1),
+                                                 rtol=1e-14)
+                    self.assertEqual(stats.getValue(afwMath.MAX), max(values))
+            stats = afwMath.makeStatistics(array, weights, afwMath.MEAN, ctrl)
+            self.assertFloatsAlmostEqual(stats.getValue(), np.average(values, weights=weights), rtol=1e-14)
+        # The median of integers is interpolated between their bins, so it is
+        # not the same as that of floating point numbers.
+        image = afwImage.ImageI(np.array([[1, 2, 5, 9]], dtype=np.int32))
+        median = afwMath.makeStatistics(image, afwMath.MEDIAN).getValue()
+        for dtype in (np.uint8, np.uint16, np.int32, np.int64):
+            array = np.array([1, 2, 5, 9], dtype=dtype)
+            for data in (array, array.tolist()):
+                with self.subTest(dtype=dtype, type=type(data)):
+                    self.assertEqual(afwMath.makeStatistics(data, afwMath.MEAN).getValue(), 4.25)
+                    self.assertEqual(afwMath.makeStatistics(data, afwMath.MEDIAN).getValue(), median)
+
     def testNMasked(self):
         """Test that NMASKED works"""
         maskVal = 0xBE

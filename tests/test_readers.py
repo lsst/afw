@@ -126,6 +126,21 @@ class FitsReaderTestCase(lsst.utils.tests.TestCase):
                                                compare=self.assertMaskedImagesEqual)
                     self.checkMaskedImageFitsReader(maskedImageIn, fileName, self.dtypes[n:])
 
+    def testMaskedImageFitsReaderMetadata(self):
+        """Test reading the headers of the three planes."""
+        maskedImage = MaskedImage(self.bbox, dtype=np.float32)
+        metadata = {}
+        for name in ("IMAGE", "MASK", "VARIANCE"):
+            metadata[name] = PropertyList()
+            metadata[name]["PLANE"] = name
+        with lsst.utils.tests.getTempFilePath(".fits") as fileName:
+            maskedImage.writeFits(fileName, imageMetadata=metadata["IMAGE"], maskMetadata=metadata["MASK"],
+                                  varianceMetadata=metadata["VARIANCE"])
+            reader = MaskedImageFitsReader(fileName)
+            self.assertEqual(reader.readImageMetadata()["PLANE"], "IMAGE")
+            self.assertEqual(reader.readMaskMetadata()["PLANE"], "MASK")
+            self.assertEqual(reader.readVarianceMetadata()["PLANE"], "VARIANCE")
+
     def checkMultiPlaneReader(self, reader, objectIn, fileName, dtypesOut, compare):
         """Test operations common to MaskedImageFitsReader and ExposureFitsReader.
 

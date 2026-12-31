@@ -29,6 +29,7 @@ from ._fits import (
     CompressionOptions,
     DitherAlgorithm,
     Fits,
+    FitsError,
     QuantizationOptions,
     ScalingAlgorithm,
 )
@@ -40,7 +41,12 @@ class Fits:  # noqa: F811
         return self
 
     def __exit__(self, cls, exc, traceback):
-        self.closeFile()
+        try:
+            self.closeFile()
+        except FitsError:
+            # Do not replace an exception raised in the context.
+            if exc is None:
+                raise
 
 
 @continueClass
