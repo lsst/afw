@@ -253,9 +253,9 @@ FootprintSet mergeFootprintSets(FootprintSet const &lhs,      // the FootprintSe
      * uniquely recovered from the idImage.  We do this by allocating a range of bits to the lhs IDs
      */
     int const lhsIdNbit = nbit(nLhs);
-    int const lhsIdMask = (lhsIdNbit == 0) ? 0x0 : (1 << lhsIdNbit) - 1;
+    IdPixelT const lhsIdMask = (IdPixelT(1) << lhsIdNbit) - 1;
 
-    if (std::size_t(nRhs << lhsIdNbit) > std::numeric_limits<IdPixelT>::max() - 1) {
+    if (lhsIdNbit + nbit(nRhs) > std::numeric_limits<IdPixelT>::digits) {
         throw LSST_EXCEPT(pex::exceptions::OverflowError,
                           (boost::format("%d + %d footprints need too many bits; change IdPixelT typedef") %
                            nLhs % nRhs)
@@ -266,7 +266,7 @@ FootprintSet mergeFootprintSets(FootprintSet const &lhs,      // the FootprintSe
      * losing any peaks that it might contain.  We'll preserve the overwritten Ids in case we need to
      * get them back (n.b. Footprints that overlap, but both if which survive, will appear in this list)
      */
-    using OldIdMap = std::map<int, std::set<std::uint64_t>>;
+    using OldIdMap = std::map<IdPixelT, std::set<std::uint64_t>>;
     OldIdMap overwrittenIds;  // here's a map from id -> overwritten IDs
 
     auto grower = [&circular, &up, &down, &left, &right, &isotropic](
@@ -319,10 +319,11 @@ FootprintSet mergeFootprintSets(FootprintSet const &lhs,      // the FootprintSe
         }
     }
 
-    assert(id <= std::size_t(1 << lhsIdNbit));
-    id = (1 << lhsIdNbit);
+    IdPixelT const rhsIdStep = IdPixelT(1) << lhsIdNbit;
+    assert(id <= rhsIdStep);
+    id = rhsIdStep;
     for (FootprintList::const_iterator ptr = rhsFootprints.begin(), end = rhsFootprints.end(); ptr != end;
-         ++ptr, id += (1 << lhsIdNbit)) {
+         ++ptr, id += rhsIdStep) {
         std::shared_ptr<Footprint> foot = *ptr;
 
         if (rRhs > 0 && foot->getArea() > 0) {
@@ -368,39 +369,25 @@ FootprintSet mergeFootprintSets(FootprintSet const &lhs,      // the FootprintSe
 
         std::set<std::uint64_t> lhsFootprintIndxs, rhsFootprintIndxs;  // indexes into [lr]hsFootprints
 
-        for (unsigned int indx : idFinder.getIds()) {
-            if ((indx & lhsIdMask) > 0) {
-                std::uint64_t i = (indx & lhsIdMask) - 1;
-                lhsFootprintIndxs.insert(i);
-                /*
-                 * Now allow for Footprints that vanished beneath this one
-                 */
-                OldIdMap::iterator mapPtr = overwrittenIds.find(indx);
-                if (mapPtr != overwrittenIds.end()) {
-                    std::set<std::uint64_t> &overwritten = mapPtr->second;
-
-                    for (unsigned long ptr : overwritten) {
-                        lhsFootprintIndxs.insert((ptr & lhsIdMask) - 1);
-                    }
+        // Insert the index of the Footprint with the given ID, and those of the Footprints that vanished
+        // beneath it. IDs are used as they are in idImage and overwrittenIds, so those of the rhs are shifted.
+        auto insertIndexes = [&overwrittenIds](IdPixelT footprintId, int shift,
+                                               std::set<std::uint64_t> &indexes) {
+            if (footprintId == 0) {
+                return;
+            }
+            indexes.insert((footprintId >> shift) - 1);
+            auto const found = overwrittenIds.find(footprintId);
+            if (found != overwrittenIds.end()) {
+                for (IdPixelT overwrittenId : found->second) {
+                    indexes.insert((overwrittenId >> shift) - 1);
                 }
             }
-            indx >>= lhsIdNbit;
+        };
 
-            if (indx > 0) {
-                std::uint64_t i = indx - 1;
-                rhsFootprintIndxs.insert(i);
-                /*
-                 * Now allow for Footprints that vanished beneath this one
-                 */
-                OldIdMap::iterator mapPtr = overwrittenIds.find(indx);
-                if (mapPtr != overwrittenIds.end()) {
-                    std::set<std::uint64_t> &overwritten = mapPtr->second;
-
-                    for (unsigned long ptr : overwritten) {
-                        rhsFootprintIndxs.insert(ptr - 1);
-                    }
-                }
-            }
+        for (IdPixelT mangledId : idFinder.getIds()) {
+            insertIndexes(mangledId & lhsIdMask, 0, lhsFootprintIndxs);
+            insertIndexes(mangledId & ~lhsIdMask, lhsIdNbit, rhsFootprintIndxs);
         }
         /*
          * We now have a complete set of Footprints that contributed to this one, so merge
